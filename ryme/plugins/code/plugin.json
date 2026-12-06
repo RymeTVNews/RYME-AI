@@ -1,0 +1,21 @@
+{
+  "name": "Code",
+  "description": "Relire, expliquer, tester et corriger du code",
+  "commands": [
+    {"name": "relire", "description": "Relire du code et signaler les problèmes",
+     "default": "les fichiers principaux du projet (trouve-les avec find_files)",
+     "prompt": "Relis le code suivant : {args}. Utilise read_file. Liste au plus 5 problèmes concrets (bug, oubli, risque), du plus important au moins important, avec le numéro de ligne. Ne modifie rien."},
+    {"name": "expliquer", "description": "Expliquer du code simplement",
+     "default": "le fichier principal du projet",
+     "prompt": "Explique simplement, pour un débutant, ce que fait : {args}. Lis d'abord le fichier avec read_file si c'est un fichier. Réponds en 8 lignes maximum."},
+    {"name": "tests", "description": "Écrire des tests",
+     "default": "le fichier principal du projet",
+     "prompt": "Écris des tests pour : {args}. Lis d'abord le code avec read_file, puis propose les tests dans un nouveau fichier avec write_file (nom commençant par test_)."},
+    {"name": "corriger", "description": "Corriger une erreur",
+     "default": "l'erreur que je viens de décrire",
+     "prompt": "Voici une erreur ou un problème à corriger : {args}. Cherche le code concerné avec search_text et read_file, explique la cause en 2 lignes, puis corrige avec edit_file."},
+    {"name": "commit", "description": "Proposer un message de commit Git",
+     "default": "",
+     "prompt": "Utilise run_command pour lancer 'git status --short' puis 'git diff --stat'. Propose ensuite un message de commit clair en français (une ligne de moins de 70 caractères). Ne lance pas git commit."}
+  ]
+}

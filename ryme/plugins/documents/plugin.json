@@ -1,0 +1,15 @@
+{
+  "name": "Documents",
+  "description": "Résumer, traduire et améliorer des textes",
+  "commands": [
+    {"name": "resumer", "description": "Résumer un fichier ou un texte",
+     "default": "le fichier joint ou le dernier texte de la conversation",
+     "prompt": "Résume en 6 lignes maximum : {args}. S'il s'agit d'un fichier du projet, lis-le d'abord avec read_file."},
+    {"name": "traduire", "description": "Traduire en français (ou en anglais)",
+     "default": "le dernier texte de la conversation",
+     "prompt": "Traduis en français (ou en anglais si le texte est déjà en français) : {args}"},
+    {"name": "ameliorer", "description": "Améliorer le style et corriger les fautes",
+     "default": "le dernier texte de la conversation",
+     "prompt": "Améliore le style et corrige les fautes de ce texte sans changer le sens : {args}"}
+  ]
+}

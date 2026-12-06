@@ -1,0 +1,120 @@
+"""Test de bout en bout du moteur média avec un faux ComfyUI et un faux Ollama (vrai ffmpeg)."""
+import os
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+TMP = Path(tempfile.mkdtemp())
+os.environ.update(RYME_WORKSPACE=str(TMP / "ws"), RYME_COMFY_DIR=str(TMP / "ComfyUI"), RYME_ENCODER="cpu", RYME_VIDEO_TIER="standard")
+ROOT = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(ROOT), str(Path(__file__).parent)]
+import fake_servers as FS  # noqa: E402
+from ryme import config  # noqa: E402
+from ryme.media import models as M, pipeline as P, storyboard, enhance, montage  # noqa: E402
+from ryme.media.comfy_client import ComfyClient, ComfyError  # noqa: E402
+
+comfy = FS.Comfy(TMP)
+ollama = FS.Ollama(lambda b: '{"title":"Renard","scenes":[{"prompt":"a red fox in snow, slow pan","narration":"Un renard traverse la neige."},{"prompt":"fox close-up","narration":"Il s\'arrête et regarde."}]}'
+                   if "storyboard" in b["messages"][0]["content"] else "A cinematic photo of a fox")
+config.OLLAMA_URL = ollama.url
+P.client.url = comfy.url
+
+
+def install_models():
+    for f in M.FILES:
+        p = M.path_of(f)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        with open(p, "wb") as fh:
+            fh.truncate(2_000_000)
+
+
+def wait(job, t=60):
+    t0 = time.time()
+    while job["status"] in ("en_attente", "en_cours"):
+        assert time.time() - t0 < t, job
+        time.sleep(0.1)
+    return job
+
+
+def test_missing_models_message():
+    j = wait(P.MANAGER.submit("image", {"prompt": "un chat", "enhance": False}))
+    assert j["status"] == "erreur" and "Modèles manquants" in j["error"], j
+
+
+def test_image_and_video_and_film():
+    install_models()
+    assert M.status()["features"]["video"]["ready"] and M.tier() == "standard"
+    j = wait(P.MANAGER.submit("image", {"prompt": "un renard roux", "count": 2, "aspect": "16:9"}))
+    assert j["status"] == "termine" and len(j["files"]) == 2, j
+    assert (config.MEDIA_DIR / j["files"][0]["name"]).read_bytes()[:4] == b"\x89PNG"
+    assert j["params"]["final_prompt"].startswith("A cinematic")
+    assert any(c[0] == "/api/generate" and c[1]["keep_alive"] == 0 for c in ollama.calls)   # VRAM libérée
+    wf = comfy.prompts[-1]
+    assert [v for v in wf.values() if v["class_type"] == "EmptySD3LatentImage"][0]["inputs"]["width"] % 16 == 0
+
+    j = wait(P.MANAGER.submit("video", {"prompt": "renard qui court", "seconds": 5, "image_first": True}))
+    assert j["status"] == "termine" and j["files"][0]["kind"] == "video", j
+    assert montage.duration(config.MEDIA_DIR / j["files"][0]["name"]) > 1
+    classes = [v["class_type"] for v in comfy.prompts[-1].values()]
+    assert "Wan22ImageToVideoLatent" in classes and "LoadImage" in classes
+
+    # retouche et agrandissement à partir d'une image du dossier média
+    name = j["files"][0]["name"].replace(".mp4", "")
+    (config.MEDIA_DIR / "uploads" / "a.png").write_bytes(FS.PNG)
+    j = wait(P.MANAGER.submit("edit", {"prompt": "de nuit", "image": "uploads/a.png", "enhance": False}))
+    assert j["status"] == "termine", j
+    j = wait(P.MANAGER.submit("upscale", {"image": "uploads/a.png"}))
+    assert j["status"] == "termine", j
+    j = wait(P.MANAGER.submit("edit", {"prompt": "x", "image": "../../etc/passwd", "enhance": False}))
+    assert j["status"] == "erreur" and "introuvable" in j["error"]
+
+    plan = storyboard.plan("un renard dans la neige", 2)
+    assert len(plan["scenes"]) == 2 and plan["scenes"][0]["narration"]
+    j = wait(P.MANAGER.submit("film", {"title": "Renard", "scenes": plan["scenes"], "voice": "femme", "subtitles": True, "seconds": 3}), 120)
+    assert j["status"] == "termine", j
+    out = config.MEDIA_DIR / j["files"][0]["name"]
+    assert out.is_file() and montage.duration(out) >= 3.4, montage.duration(out)
+
+
+def test_comfy_error_explained():
+    c = FS.Comfy(TMP, fail_on="UNETLoader")
+    try:
+        ComfyClient(c.url).queue({"1": {"class_type": "UNETLoader", "inputs": {}}})
+        assert False
+    except ComfyError as e:
+        assert "UNETLoader" in str(e) and "Value not in list" in str(e)
+    c.stop()
+
+
+def test_storyboard_fallback():
+    old = config.OLLAMA_URL
+    config.OLLAMA_URL = "http://127.0.0.1:9"
+    try:
+        p = storyboard.plan("une ville futuriste", 3)
+        assert len(p["scenes"]) == 3 and "futuriste" in p["scenes"][0]["prompt"]
+        assert enhance.enhance("image", "chat") == "chat"
+    finally:
+        config.OLLAMA_URL = old
+
+
+def test_cancel_and_restart():
+    release = []
+    mgr = P.JobManager({"slow": lambda job, ctl: [time.sleep(0.05) or None for _ in range(100) if not ctl.cancelled()]})
+    a = mgr.submit("slow", {"prompt": "a"})
+    b = mgr.submit("slow", {"prompt": "b"})
+    time.sleep(0.3)
+    assert mgr.cancel(b["id"]) and b["status"] == "annule"
+    assert mgr.cancel(a["id"])
+    wait(a)
+    assert a["status"] == "annule"
+    stuck = dict(a, id="zzzz", status="en_cours")
+    mgr._save(stuck)
+    assert P.JobManager({}).jobs["zzzz"]["status"] == "erreur"
+
+
+if __name__ == "__main__":
+    for k, v in list(globals().items()):
+        if k.startswith("test_"):
+            v()
+            print("ok", k)

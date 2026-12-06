@@ -1,0 +1,138 @@
+"""Fonctions appelées par les routes /api/media/* (validation des demandes, bibliothèque, import d'images)."""
+import base64
+import re
+import time
+from pathlib import Path
+from .. import config, tts
+from . import models as M, pipeline as P, storyboard, enhance, workflows as W
+
+IMG_MAGIC = ((b"\x89PNG", ".png"), (b"\xff\xd8\xff", ".jpg"), (b"RIFF", ".webp"))
+ASPECTS = tuple(W.ASPECTS)
+
+
+def _txt(v, n=1500):
+    return " ".join(str(v or "").split())[:n]
+
+
+def _num(v, lo, hi, default):
+    try:
+        return max(lo, min(hi, float(v)))
+    except (TypeError, ValueError):
+        return default
+
+
+def _seed(v):
+    try:
+        return int(v) if v not in (None, "", -1, "-1") else None
+    except (TypeError, ValueError):
+        return None
+
+
+def clean_params(kind: str, p: dict) -> dict:
+    """Ne garde que les réglages connus, bornés."""
+    p = p or {}
+    aspect = p.get("aspect") if p.get("aspect") in ASPECTS else "16:9"
+    out = {"prompt": _txt(p.get("prompt")), "enhance": bool(p.get("enhance", True)), "seed": _seed(p.get("seed"))}
+    if kind == "image":
+        out.update(aspect=p.get("aspect") if p.get("aspect") in ASPECTS else "1:1", count=int(_num(p.get("count"), 1, 4, 1)),
+                   quality=p.get("quality") if p.get("quality") in ("rapide", "standard", "haute") else "standard")
+    elif kind in ("edit", "upscale"):
+        out["image"] = _txt(p.get("image"), 200)
+        P.media_path(out["image"])   # lève ValueError si le fichier n'existe pas / hors dossier
+    elif kind == "video":
+        out.update(aspect=aspect, seconds=_num(p.get("seconds"), 2, 10, 5), image_first=bool(p.get("image_first", False)),
+                   tier=p.get("tier") if p.get("tier") in ("auto", "standard", "pro") else "auto")
+        out["image"] = _txt(p.get("image"), 200)
+        if out["image"]:
+            P.media_path(out["image"])
+    elif kind == "film":
+        scenes = []
+        for s in (p.get("scenes") or [])[:8]:
+            if isinstance(s, dict) and _txt(s.get("prompt")):
+                scenes.append({"prompt": _txt(s["prompt"], 900), "narration": _txt(s.get("narration"), 300)})
+        out.update(scenes=scenes, title=_txt(p.get("title"), 80) or "film", aspect=aspect, seconds=_num(p.get("seconds"), 2, 8, 5),
+                   voice=p.get("voice") if p.get("voice") in ("femme", "homme", "aucune") else "femme",
+                   subtitles=bool(p.get("subtitles", True)), tier=p.get("tier") if p.get("tier") in ("auto", "standard", "pro") else "auto")
+        out["prompt"] = out["title"]
+        if p.get("music"):
+            out["music"] = _txt(p["music"], 200)
+            P.media_path(out["music"])
+        if not scenes:
+            raise ValueError("Ajoutez au moins un plan.")
+    else:
+        raise ValueError("type de création inconnu")
+    if kind in ("image", "video", "edit") and not out["prompt"]:
+        raise ValueError("Écrivez d'abord une description.")
+    return out
+
+
+def submit(kind, params, title=""):
+    return P.MANAGER.submit(kind, clean_params(kind, params), title)
+
+
+def status() -> dict:
+    s = M.status()
+    s.update(comfy=P.client.alive(), voice=tts.available(), ffmpeg=bool(config.ffmpeg_path()),
+             jobs_active=sum(1 for j in P.MANAGER.jobs.values() if j["status"] in ("en_attente", "en_cours")))
+    return s
+
+
+def public_job(j):
+    return {k: j.get(k) for k in ("id", "kind", "title", "status", "message", "percent", "files", "error", "created", "started", "finished")} | \
+           {"final_prompt": (j.get("params") or {}).get("final_prompt", "")}
+
+
+def jobs():
+    return [public_job(j) for j in P.MANAGER.list()]
+
+
+def library(limit=200):
+    items = []
+    files = [p for p in config.MEDIA_DIR.iterdir() if p.is_file() and p.suffix.lower() in (".png", ".jpg", ".webp", ".mp4")]
+    for p in sorted(files, key=lambda x: x.stat().st_mtime, reverse=True)[:limit]:
+        items.append({"name": p.name, "url": f"/files/media/{p.name}", "kind": "video" if p.suffix.lower() == ".mp4" else "image", "size": p.stat().st_size})
+    return items
+
+
+def remove(name: str):
+    p = P.media_path(Path(name).name)
+    if p.parent != config.MEDIA_DIR.resolve():
+        raise ValueError("fichier refusé")
+    p.unlink()
+    return True
+
+
+def upload(name: str, b64: str) -> str:
+    try:
+        data = base64.b64decode(b64, validate=False)
+    except Exception:
+        raise ValueError("fichier illisible")
+    if not data or len(data) > config.MAX_UPLOAD_BYTES:
+        raise ValueError("image trop grande (15 Mo maximum)")
+    ext = next((e for m, e in IMG_MAGIC if data.startswith(m)), None)
+    if not ext or (ext == ".webp" and data[8:12] != b"WEBP"):
+        raise ValueError("format non pris en charge : utilisez PNG, JPG ou WEBP")
+    stem = re.sub(r"[^a-zA-Z0-9_-]+", "-", Path(name).stem)[:30].strip("-") or "image"
+    fn = f"{time.strftime('%H%M%S')}-{stem}{ext}"
+    (P.UPLOADS / fn).write_bytes(data)
+    return "uploads/" + fn
+
+
+def plan(idea, scenes=4, lang="French"):
+    if not _txt(idea):
+        raise ValueError("Décrivez d'abord votre idée de film.")
+    return storyboard.plan(_txt(idea, 1500), int(_num(scenes, 1, 8, 4)), "French" if lang not in ("English", "Spanish") else lang)
+
+
+def enhance_text(kind, text):
+    if kind not in ("image", "video", "edit"):
+        raise ValueError("type inconnu")
+    return enhance.enhance(kind, _txt(text))
+
+
+def can_run(kind: str) -> bool:
+    """Vrai si ComfyUI répond et que les modèles de ce type de création sont installés."""
+    if config.LITE:
+        return False
+    feat = "image" if kind == "image" else W.feature_for_video(M.tier())
+    return not M.missing(feat) and P.client.alive()

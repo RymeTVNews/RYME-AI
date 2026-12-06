@@ -1,0 +1,12 @@
+{
+  "name": "Projet",
+  "description": "Faire le point sur un dossier de projet",
+  "commands": [
+    {"name": "bilan", "description": "Bilan du projet et prochaines étapes",
+     "default": "",
+     "prompt": "Fais un bilan du projet : liste les fichiers (list_files, find_files), lis RYME.md s'il existe, puis décris en 6 lignes le contenu et propose 3 prochaines étapes. Ne modifie rien."},
+    {"name": "todo", "description": "Retrouver les TODO / FIXME",
+     "default": "",
+     "prompt": "Cherche les mots TODO et FIXME dans le projet avec search_text et résume ce qui reste à faire en liste courte."}
+  ]
+}

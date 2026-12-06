@@ -1,47 +1,59 @@
-# RYME AI
+# RYME AI — édition carte graphique
 
-Agent IA **100 % local** pour Windows : il discute, lit et écrit des fichiers et lance des commandes dans un dossier de travail, avec ta confirmation avant toute action risquée. Aucune donnée ne quitte ton PC.
+**RYME AI** est une IA 100 % locale pour Windows, conçue pour **créer et monter des images et des vidéos à partir de texte**, sur votre propre carte graphique NVIDIA. Rien n'est envoyé sur internet pour créer (seule la recherche web de l'assistant utilise le réseau).
 
-## Installation (Windows, RTX 3080 Ti)
+## Ce que fait RYME AI
 
-1. Installe [Ollama](https://ollama.com) et lance-le.
-2. Télécharge un modèle (14B quantifié, tient dans 12 Go de VRAM) :
-   `ollama pull qwen2.5-coder:14b`
-3. Télécharge le build : onglet **Actions** du dépôt → dernier build → artefact `ryme-ai-windows` (ou page **Releases** pour une version taguée).
-3b. Pour une vraie installation, télécharge plutôt l'artefact `ryme-ai-msi` (ou la page **Releases**) : double-clique le fichier `.msi`. Il installe RYME AI dans `Program Files`, ajoute un raccourci dans le menu Démarrer et met `ryme-ai-cli` dans le PATH ; la désinstallation se fait depuis « Applications installées » de Windows. Une nouvelle version remplace l'ancienne.
-   Les fichiers ne sont pas signés numériquement : Windows peut afficher « SmartScreen a protégé votre ordinateur » → « Informations complémentaires » → « Exécuter quand même ».
-4. Sans installer, double-clique `RYME-AI.exe` : la fenêtre de chat s'ouvre. Choisis ton dossier de travail avec le bouton « Dossier… ».
-   (`ryme-ai-cli.exe` est la version terminal.)
+| Fonction | Modèle (open source) | Détail |
+|---|---|---|
+| Texte → image | Z-Image-Turbo | rapide (8 étapes), formats 1:1, 16:9, 9:16…, jusqu'à 4 images d'un coup |
+| Retouche d'image | Flux.2 Klein 4B | « mets un ciel de coucher de soleil », « enlève le chapeau » |
+| Agrandissement x2 | RealESRGAN x4 | plus net qu'un simple zoom |
+| Texte → vidéo / image → vidéo | Wan 2.2 5B (standard) · Wan 2.2 14B + LoRA 4 étapes (Pro, GPU ≥ 20 Go) | 2 à 10 s, format paysage ou portrait |
+| **Film complet** | Les modèles ci-dessus + Ollama + ffmpeg | scénario écrit par l'IA → image puis vidéo de chaque plan → **voix off**, **sous-titres**, **fondus enchaînés** → un seul MP4 |
+| Assistant | qwen3:14b (Ollama) | discussion en français, recherche web, agent de fichiers/code (comme Claude Code), et il lance lui-même les créations |
 
-**Recherche web** : l'agent peut chercher sur le web (DuckDuckGo, sans clé d'API) et lire des pages. Seules ses requêtes de recherche et les pages demandées sortent de ton PC ; le modèle reste local. Les adresses locales et privées sont bloquées.
+Autres points : file d'attente (une création à la fois sur la carte, annulation possible), bibliothèque avec téléchargement, descriptions enrichies automatiquement par l'IA, mémoire de la carte libérée entre le texte et l'image, repli automatique NVENC → CPU pour l'encodage.
 
-**Images locales** : l'agent crée des images avec ta carte graphique (outil `generate_image`, fichiers PNG dans `images/` du dossier de travail, aperçu dans la fenêtre). Il faut un serveur d'images local :
-1. Installe [Stable Diffusion WebUI Forge](https://github.com/lllyasviel/stable-diffusion-webui-forge) et un modèle (par exemple SDXL ou FLUX, adaptés à 12 Go de VRAM).
-2. Lance-le avec l'option `--api` (ajoute `--api` à `COMMANDLINE_ARGS` dans `webui-user.bat`).
-3. Demande par exemple : « Génère un logo de chat robot ». Adresse par défaut : `http://127.0.0.1:7860` (variable `RYME_IMAGE_HOST` pour la changer).
+## Configuration
 
-**Modifier une image** : outil `edit_image` (img2img) — par exemple « prends images/logo.png et passe-le en bleu ». L'image d'origine n'est jamais modifiée, le résultat est une nouvelle image dans `images/`. C'est une retransformation guidée par la description (pas une retouche ciblée comme Nano Banana) : l'agent règle la force du changement, de la retouche légère à la refonte.
+* Windows 10/11, carte **NVIDIA 12 Go de VRAM minimum** (RTX 3080 Ti, 4070, 4080, 4090, 5080, 5090…). Qualité vidéo **Pro** automatique à partir de 20 Go.
+* 32 Go de RAM recommandés, **70 Go d'espace disque libre** (standard) ou **135 Go** (avec le pack Pro), SSD conseillé.
+* Une connexion internet pour l'installation (téléchargements : environ 50 Go, +62 Go pour le pack Pro).
 
-**Retoucher une zone** : outil `edit_image_zone` (inpainting) — par exemple « sur images/photo.png, remplace le quart en haut à gauche par un ciel étoilé ». Seule la zone indiquée change, le reste est conservé (bords fondus). Le modèle de texte ne voit pas l'image : la zone vient de ta description (« moitié droite », « au centre ») ou de coordonnées que tu donnes, en fractions de l'image (0 à 1). Si ta demande est vague, l'agent doit te demander où. Rectangle ou ellipse.
+## Installation
 
-**Choisir la zone à la souris** : dans la fenêtre, glisse la souris sur une image affichée dans le chat pour dessiner la zone (rectangle, ou ellipse en gardant **Maj** enfoncée) ; un bloc `[zone : …]` apparaît dans ta saisie, il ne te reste qu'à écrire ce qui doit y apparaître (« un chapeau rouge »). Les images créées par l'agent s'affichent automatiquement ; pour une de tes images, bouton « Image… » (PNG du dossier de travail).
+**Méthode 1 (la plus simple)** — dans PowerShell :
 
-**Mémoire entre sessions** : l'agent peut garder des notes durables (préférences, projets) dans `%USERPROFILE%\.ryme-ai\memory.md` et les relit à chaque démarrage. Chaque ajout (`remember`) ou suppression (`forget`) te demande confirmation, pour qu'une page web piégée ne puisse pas écrire dans ta mémoire. Tu peux aussi éditer le fichier à la main (une note par ligne, commençant par `- `). Variable `RYME_HOME` pour changer le dossier.
-
-**Historique des conversations** : chaque discussion est sauvegardée automatiquement dans `%USERPROFILE%\.ryme-ai\history\` (les 80 derniers messages sont gardés). Dans la fenêtre, le bouton « Discussions… » liste toutes les discussions : double-clique pour en rouvrir une (avec son dossier de travail) ou utilise « Supprimer ». Dans le terminal : `ryme-ai-cli.exe --list` affiche la liste numérotée, `--continue` reprend la dernière, `--continue 3` reprend la n° 3 (ou donne un identifiant). Ces fichiers contiennent le texte des échanges et des résultats d'outils (y compris le contenu de fichiers lus) : ils restent sur ton PC, supprime-les si besoin.
-
-Options : `--model`, `--host`, `--dir`, `--continue`. Variables : `RYME_MODEL`, `OLLAMA_HOST`.
-
-## Développement
-
-```
-python -m unittest discover -s tests
-python run_gui.py   # fenêtre de chat
-python run_cli.py   # terminal
+```powershell
+irm https://raw.githubusercontent.com/RymeTVNews/RYME-AI/main/install-online.ps1 | iex
 ```
 
-Pour publier une version : `git tag v0.1.0 && git push --tags`.
+**Méthode 2** — téléchargez le dépôt en ZIP, décompressez-le, double-cliquez sur `INSTALLER_RYME_AI.bat`.
 
-## Feuille de route
+L'installateur vérifie la carte et l'espace disque, installe Python, Ollama, 7-Zip, ffmpeg, ComfyUI, puis télécharge les modèles. **Si le téléchargement s'interrompt, relancez simplement l'installateur : il reprend où il s'est arrêté.** `INSTALLER_RYME_AI.bat -Verifier` liste ce qui manque ; `-Pro` / `-SansPro` forcent ou évitent le pack Pro.
 
-- Signature numérique des fichiers (évite l'avertissement SmartScreen)
+## Utilisation
+
+Double-cliquez sur le raccourci **RYME AI** du bureau (ou `LANCER_RYME_AI.bat`). Deux fenêtres noires s'ouvrent (à laisser ouvertes), puis la page s'affiche : <http://127.0.0.1:8000>. Le premier démarrage de ComfyUI prend 1 à 2 minutes.
+
+* **Atelier** (page d'accueil) : onglets Image, Vidéo, Film, Retouche, Bibliothèque ; les créations en cours s'affichent à droite.
+* **Assistant (discussion)** : dites simplement « génère une image d'un renard dans la neige » ou « fais une vidéo d'une fusée » : la création part dans l'Atelier. Ajoutez « en 2D » pour le Studio 2D vectoriel (dessins SVG et animations avec voix).
+
+Durées indicatives (RTX 3080 Ti 12 Go, à titre d'ordre de grandeur, non mesurées ici) : image quelques secondes à une minute ; vidéo de 5 s plusieurs minutes ; film de 4 plans de 5 s : de l'ordre d'une heure.
+
+## Pour les développeurs
+
+```
+ryme/media/    models.json (catalogue + URL), workflows.py (graphes ComfyUI), comfy_client.py, jobs.py, pipeline.py,
+               storyboard.py, enhance.py, montage.py (ffmpeg), service.py (API)
+ryme/static/   atelier.html (interface), index.html (assistant)
+tests/         validation des workflows, moteur avec faux ComfyUI, interface Playwright, régression
+legacy-v1/     ancienne version (interface Tk, exe/msi) conservée telle quelle
+```
+
+Tests : `python tests/test_workflows.py`, `python tests/test_media.py`, `python tests/ui_atelier.py` (Playwright).
+
+## Licences des modèles
+
+Z-Image-Turbo, Wan 2.2 et Flux.2 Klein 4B sont publiés sous licence Apache 2.0 ; RealESRGAN sous BSD-3 ; qwen3 sous Apache 2.0. Vérifiez les conditions sur leurs pages Hugging Face avant tout usage commercial.
