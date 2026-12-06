@@ -1,0 +1,4 @@
+Placez ici l'enregistrement de la voix a reproduire (fichier .wav ou .mp3).
+- 10 a 30 secondes, une seule personne, sans musique ni bruit, voix naturelle en francais.
+- Uniquement une voix dont la personne a donne l'accord.
+- Le nom du fichier devient le nom de la voix (ex. : narrateur.wav -> "Voix clonee : narrateur" dans l'Atelier).

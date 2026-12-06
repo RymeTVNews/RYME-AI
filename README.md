@@ -42,6 +42,14 @@ Double-cliquez sur le raccourci **RYME AI** du bureau (ou `LANCER_RYME_AI.bat`).
 
 Durées indicatives (RTX 3080 Ti 12 Go, à titre d'ordre de grandeur, non mesurées ici) : image quelques secondes à une minute ; vidéo de 5 s plusieurs minutes ; film de 4 plans de 5 s : de l'ordre d'une heure.
 
+## Voix clonée (narration avec une voix précise, facultatif)
+
+1. Double-cliquez sur `INSTALLER_VOIX.bat` (environ 5 Go ; demande d'accepter la licence **non commerciale** de XTTS-v2).
+2. Déposez un enregistrement de 10 à 30 secondes (une seule voix, sans musique, avec l'accord de la personne) dans `voix\references`.
+3. `NARRER_FILM.bat` crée `voix\narration_film.wav` à partir de `voix\texte_film.txt`. Dans l'Atelier (onglet Film), la voix clonée apparaît aussi dans la liste des voix.
+
+Le clone reprend surtout le timbre de la voix de référence ; l'accent est repris en partie seulement et dépend de la qualité de l'enregistrement.
+
 ## Pour les développeurs
 
 ```

@@ -101,7 +101,7 @@ film(){const s=state.film,box=h("div",{class:"card"},h("h2","Créer un film comp
  const plan=async b=>{b.disabled=true;b.textContent="Écriture du scénario…";try{const d=await api("/api/media/plan",{idea:s.idea,scenes:s.n});filmScenes=d.scenes;s.title=d.title||"film";draw()}catch(e){toast(e.message,1)}b.disabled=false;b.textContent="Écrire le scénario"};
  box.append(idea,h("div",{class:"row"},field("Nombre de plans",h("input",{type:"number",min:1,max:8,value:s.n,onchange:e=>s.n=+e.target.value})),field("Format",sel(ASP.slice(0,3),s.aspect,v=>s.aspect=v)),
    field("Secondes par plan",h("input",{type:"number",min:2,max:8,value:s.seconds,onchange:e=>s.seconds=+e.target.value})),
-   field("Voix",sel([["femme","Femme"],["homme","Homme"],["aucune","Sans voix"]],s.voice,v=>s.voice=v))),
+   field("Voix",sel([["femme","Femme"],["homme","Homme"],...(ST.voices||[]).map(v=>["clone:"+v,"Voix clonée : "+v]),["aucune","Sans voix"]],s.voice,v=>s.voice=v))),
   h("label",{class:"chk"},h("input",{type:"checkbox",checked:s.subs,onchange:e=>s.subs=e.target.checked}),"Sous-titres incrustés"),
   h("p",null,h("button",{class:"btn sec",onclick:e=>plan(e.target)},"Écrire le scénario"),h("button",{class:"btn sec",style:"margin-left:8px",onclick:()=>{filmScenes.push({prompt:"",narration:""});draw()}},"+ Ajouter un plan")),list,
   h("p",null,h("button",{class:"btn",onclick:()=>submit("film",{title:s.title,scenes:filmScenes,aspect:s.aspect,seconds:s.seconds,voice:s.voice,subtitles:s.subs},s.title)},"Créer le film")),

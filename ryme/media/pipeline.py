@@ -3,7 +3,7 @@ import re
 import time
 import unicodedata
 from pathlib import Path
-from .. import config, tts
+from .. import config, tts, voice_clone
 from . import enhance, models as M, montage, storyboard, workflows as W
 from .comfy_client import ComfyClient, ComfyError, Cancelled
 from .jobs import JobManager
@@ -154,12 +154,20 @@ def run_film(job, ctl):
     aspect = p.get("aspect", "16:9")
     seconds = max(2, min(8, float(p.get("seconds", 5))))
     voice = p.get("voice", "femme")
-    use_voice = voice in ("femme", "homme") and tts.available()
+    cloned = voice.startswith("clone:")
+    use_voice = cloned or (voice in ("femme", "homme") and tts.available())
     work = config.MEDIA_DIR / f"film-{job['id']}"
     work.mkdir(exist_ok=True)
     seed = p.get("seed")
     n = len(scenes)
     parts, notes = [], []
+    if cloned:   # toutes les voix d'un coup, avant les images (un seul chargement du modèle de voix)
+        ctl.progress("Voix clonée : enregistrement de la narration…", 1)
+        try:
+            voice_clone.synthesize_many([(sc.get("narration", ""), work / f"s{i}.wav") for i, sc in enumerate(scenes) if sc.get("narration")], voice[6:])
+        except voice_clone.VoiceCloneError as e:
+            notes.append(str(e))
+            use_voice = False
     for i, sc in enumerate(scenes):
         base = 100 * i / n
         ctl.progress(f"Plan {i + 1}/{n} : image", base)
@@ -175,7 +183,8 @@ def run_film(job, ctl):
         audio = None
         if use_voice and sc.get("narration"):
             try:
-                tts.synthesize(sc["narration"], work / f"s{i}.wav", voice)
+                if not cloned:
+                    tts.synthesize(sc["narration"], work / f"s{i}.wav", voice)
                 audio = work / f"s{i}.wav"
             except tts.TtsError as e:
                 notes.append(str(e))

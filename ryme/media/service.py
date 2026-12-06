@@ -3,7 +3,7 @@ import base64
 import re
 import time
 from pathlib import Path
-from .. import config, tts
+from .. import config, tts, voice_clone
 from . import models as M, pipeline as P, storyboard, enhance, workflows as W
 
 IMG_MAGIC = ((b"\x89PNG", ".png"), (b"\xff\xd8\xff", ".jpg"), (b"RIFF", ".webp"))
@@ -51,7 +51,7 @@ def clean_params(kind: str, p: dict) -> dict:
             if isinstance(s, dict) and _txt(s.get("prompt")):
                 scenes.append({"prompt": _txt(s["prompt"], 900), "narration": _txt(s.get("narration"), 300)})
         out.update(scenes=scenes, title=_txt(p.get("title"), 80) or "film", aspect=aspect, seconds=_num(p.get("seconds"), 2, 8, 5),
-                   voice=p.get("voice") if p.get("voice") in ("femme", "homme", "aucune") else "femme",
+                   voice=(p.get("voice") if p.get("voice") in ("femme", "homme", "aucune") or str(p.get("voice")) in ["clone:" + v for v in voice_clone.list_voices()] else "femme"),
                    subtitles=bool(p.get("subtitles", True)), tier=p.get("tier") if p.get("tier") in ("auto", "standard", "pro") else "auto")
         out["prompt"] = out["title"]
         if p.get("music"):
@@ -72,7 +72,7 @@ def submit(kind, params, title=""):
 
 def status() -> dict:
     s = M.status()
-    s.update(comfy=P.client.alive(), voice=tts.available(), ffmpeg=bool(config.ffmpeg_path()),
+    s.update(comfy=P.client.alive(), voice=tts.available(), voices=voice_clone.list_voices() if voice_clone.available() else [], ffmpeg=bool(config.ffmpeg_path()),
              jobs_active=sum(1 for j in P.MANAGER.jobs.values() if j["status"] in ("en_attente", "en_cours")))
     return s
 

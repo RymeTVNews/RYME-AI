@@ -37,6 +37,13 @@ def wav_duration(path) -> float:
 
 def synthesize(text: str, out: Path, voice: str = "") -> float:
     """Écrit un fichier WAV et renvoie sa durée en secondes. Lève TtsError avec un message lisible."""
+    if voice.startswith("clone:"):
+        from . import voice_clone
+        try:
+            voice_clone.synthesize(text, out, voice[6:])
+            return wav_duration(out)
+        except (voice_clone.VoiceCloneError, wave.Error, EOFError, OSError) as e:
+            raise TtsError(str(e))
     eng, out = _engine(), Path(out)
     text = " ".join(str(text).split())[:400]
     if not text:

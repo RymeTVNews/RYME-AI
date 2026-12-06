@@ -113,6 +113,39 @@ def test_cancel_and_restart():
     assert P.JobManager({}).jobs["zzzz"]["status"] == "erreur"
 
 
+def test_voice_clone():
+    import sys as _s
+    from ryme import voice_clone, tts
+    refs = TMP / "refs"
+    refs.mkdir()
+    (refs / "narrateur.wav").write_bytes(b"RIFF")
+    voice_clone.REF_DIR = refs
+    voice_clone.WORKER = Path(__file__).parent / "fake_voice_worker.py"
+    os.environ["RYME_VOICE_PYTHON"] = _s.executable
+    assert voice_clone.available() and voice_clone.list_voices() == ["narrateur"]
+    d = tts.synthesize("Nadia et Aicha sont deux épouses rivales.", TMP / "c.wav", "clone:narrateur")
+    assert d > 0.5
+    try:
+        tts.synthesize("x", TMP / "d.wav", "clone:inconnu")
+        assert False
+    except tts.TtsError as e:
+        assert "introuvable" in str(e)
+    assert S_clean({"voice": "clone:narrateur", "scenes": [{"prompt": "a"}]})["voice"] == "clone:narrateur"
+    assert S_clean({"voice": "clone:../../x", "scenes": [{"prompt": "a"}]})["voice"] == "femme"
+    # film avec voix clonée : la narration est mixée
+    install_models()
+    j = wait(P.MANAGER.submit("film", {"title": "Voix", "scenes": [{"prompt": "a fox", "narration": "Un renard traverse la neige."}],
+                                       "voice": "clone:narrateur", "subtitles": True, "seconds": 3}), 120)
+    assert j["status"] == "termine", j
+    assert montage.duration(config.MEDIA_DIR / j["files"][0]["name"]) >= 2.0
+
+
+def S_clean(p):
+    from ryme.media import service
+    return service.clean_params("film", p)
+
+
+
 if __name__ == "__main__":
     for k, v in list(globals().items()):
         if k.startswith("test_"):
