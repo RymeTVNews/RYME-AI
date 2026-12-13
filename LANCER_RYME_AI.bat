@@ -11,6 +11,11 @@ if errorlevel 1 start "" /min "%OLLAMA%" serve
 rem ComfyUI : moteur de creation d'images et de videos (garde les modeles sur le disque, ne s'ouvre pas dans le navigateur)
 if exist "ComfyUI_windows_portable\python_embeded\python.exe" start "ComfyUI (images et videos)" /min /d "%~dp0ComfyUI_windows_portable" python_embeded\python.exe -s ComfyUI\main.py --windows-standalone-build --disable-auto-launch --listen 127.0.0.1 --port 8188
 set "RYME_COMFY_DIR=%~dp0ComfyUI_windows_portable\ComfyUI"
+rem Edition Compact : petit modele de texte
+if exist "%~dp0compact.flag" (
+  set /p RYME_MODEL=<"%~dp0compact.flag"
+  call set "RYME_FAST_MODEL=%%RYME_MODEL%%"
+)
 
 timeout /t 4 >nul
 if not defined RYME_PAGE set "RYME_PAGE=http://127.0.0.1:8000"

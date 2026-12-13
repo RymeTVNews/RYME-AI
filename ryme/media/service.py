@@ -41,7 +41,7 @@ def clean_params(kind: str, p: dict) -> dict:
         P.media_path(out["image"])   # lève ValueError si le fichier n'existe pas / hors dossier
     elif kind == "video":
         out.update(aspect=aspect, seconds=_num(p.get("seconds"), 2, 10, 5), image_first=bool(p.get("image_first", False)),
-                   tier=p.get("tier") if p.get("tier") in ("auto", "standard", "pro") else "auto")
+                   tier=p.get("tier") if p.get("tier") in ("auto", "standard", "pro", "images") else "auto")
         out["image"] = _txt(p.get("image"), 200)
         if out["image"]:
             P.media_path(out["image"])
@@ -52,7 +52,7 @@ def clean_params(kind: str, p: dict) -> dict:
                 scenes.append({"prompt": _txt(s["prompt"], 900), "narration": _txt(s.get("narration"), 300)})
         out.update(scenes=scenes, title=_txt(p.get("title"), 80) or "film", aspect=aspect, seconds=_num(p.get("seconds"), 2, 8, 5),
                    voice=(p.get("voice") if p.get("voice") in ("femme", "homme", "aucune") or str(p.get("voice")) in ["clone:" + v for v in voice_clone.list_voices()] else "femme"),
-                   subtitles=bool(p.get("subtitles", True)), tier=p.get("tier") if p.get("tier") in ("auto", "standard", "pro") else "auto")
+                   subtitles=bool(p.get("subtitles", True)), tier=p.get("tier") if p.get("tier") in ("auto", "standard", "pro", "images") else "auto")
         out["prompt"] = out["title"]
         if p.get("music"):
             out["music"] = _txt(p["music"], 200)
@@ -134,5 +134,5 @@ def can_run(kind: str) -> bool:
     """Vrai si ComfyUI répond et que les modèles de ce type de création sont installés."""
     if config.LITE:
         return False
-    feat = "image" if kind == "image" else W.feature_for_video(M.tier())
-    return not M.missing(feat) and P.client.alive()
+    ready = M.status()["ready"]
+    return bool(ready["image"] if kind == "image" else ready["video"]) and P.client.alive()

@@ -9,6 +9,8 @@ PACKS = _CAT["packs"]
 
 # modèles nécessaires à chaque fonction
 NEEDS = {
+    "image_klein": ["klein_dist_unet", "qwen_fp8", "klein_vae"],
+    "edit_klein": ["klein_dist_unet", "qwen_fp8", "klein_vae"],
     "image": ["z_unet", "qwen", "z_vae"],
     "edit": ["klein_unet", "qwen", "klein_vae"],
     "upscale": ["esrgan"],
@@ -39,14 +41,49 @@ def missing(feature: str) -> list:
     return [FILES[i]["dest"] for i in NEEDS[feature] if not installed(i)]
 
 
+def image_feature() -> str:
+    """Moteur d'image disponible : Z-Image-Turbo (complet) ou Flux.2 Klein distillé (Compact)."""
+    if not missing("image"):
+        return "image"
+    return "image_klein" if not missing("image_klein") else "image"
+
+
+def edit_feature() -> str:
+    if not missing("edit"):
+        return "edit"
+    return "edit_klein" if not missing("edit_klein") else "edit"
+
+
+def klein_distilled() -> bool:
+    """Vrai si on retouche/crée avec la version distillée (4 étapes) : édition Compact."""
+    return image_feature() == "image_klein"
+
+
+def video_mode(vram: float | None = None) -> str:
+    """'pro', 'standard' (génération vidéo par IA) ou 'images' (édition Compact : images animées par ffmpeg)."""
+    if config.VIDEO_TIER == "images":
+        return "images"
+    if config.VIDEO_TIER == "pro" and not missing("video_pro"):
+        return "pro"
+    if not missing("video") or not missing("video_pro"):
+        return tier(vram)
+    return "images"
+
+
 def tier(vram: float | None = None) -> str:
     """'pro' si la carte a 20 Go ou plus et que les modèles Pro sont installés, sinon 'standard'."""
     if config.VIDEO_TIER in ("standard", "pro"):
         return config.VIDEO_TIER
+    if missing("video") and not missing("video_pro"):
+        return "pro"
     v = config.vram_gb() if vram is None else vram
     return "pro" if v >= 20 and not missing("video_pro") else "standard"
 
 
 def status() -> dict:
     feats = {k: {"ready": not missing(k), "missing": missing(k)} for k in NEEDS}
-    return {"features": feats, "tier": tier(), "vram_gb": round(config.vram_gb(), 1), "comfy_dir": str(config.COMFY_DIR)}
+    vm = video_mode()
+    img_ok = not missing(image_feature())
+    ready = {"image": img_ok, "edit": not missing(edit_feature()), "upscale": not missing("upscale"),
+             "video": img_ok if vm == "images" else not missing("video" if vm == "standard" else "video_pro")}
+    return {"features": feats, "ready": ready, "video_mode": vm, "tier": tier(), "vram_gb": round(config.vram_gb(), 1), "comfy_dir": str(config.COMFY_DIR)}

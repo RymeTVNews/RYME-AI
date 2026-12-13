@@ -21,6 +21,22 @@ Autres points : file d'attente (une création à la fois sur la carte, annulatio
 * 32 Go de RAM recommandés, **70 Go d'espace disque libre** (standard) ou **135 Go** (avec le pack Pro), SSD conseillé.
 * Une connexion internet pour l'installation (téléchargements : environ 50 Go, +62 Go pour le pack Pro).
 
+## Édition Compact (30 Go maximum)
+
+Pour un disque limité : `INSTALLER_RYME_AI_COMPACT.bat` (ou `install.ps1 -Compact`). Estimation de la place occupée une fois installé : **environ 25 Go** (ComfyUI ≈ 7 Go, Ollama et ses bibliothèques ≈ 4 Go, modèle de texte qwen3:4b ≈ 2,5 Go, modèles d'images ≈ 10 Go, plus ffmpeg et Python). Pendant l'extraction de ComfyUI il faut 3 Go de plus, temporairement.
+
+| | Complet | Compact |
+|---|---|---|
+| Images | Z-Image-Turbo (8 étapes) | Flux.2 Klein 4B distillé (4 étapes) |
+| Retouche, agrandissement ×2 | oui | oui |
+| Vidéo | générée par IA (Wan 2.2) | **image créée par l'IA puis animée** (zoom, panoramique) |
+| Film (scénario, voix, sous-titres, fondus) | oui | oui, avec des images animées |
+| Assistant | qwen3:14b | qwen3:4b |
+
+En une ligne : `$env:RYME_COMPACT = "1"` puis la commande `irm … | iex` de la section Installation.
+
+La vidéo par IA (Wan 2.2) ne tient pas en 30 Go avec les images : le modèle vidéo et son encodeur de texte pèsent à eux seuls plus de 15 Go.
+
 ## Installation
 
 **Méthode 1 (la plus simple)** — dans PowerShell :

@@ -5,7 +5,14 @@ import subprocess
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-PNG = bytes.fromhex("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360f8cfc0000003010100c9fe92ef0000000049454e44ae426082")
+def _png():
+    import shutil
+    r = subprocess.run([shutil.which("ffmpeg"), "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=size=320x180:rate=1", "-frames:v", "1", "-f", "image2", "-c:v", "png", "-"],
+                       capture_output=True, check=True)
+    return r.stdout
+
+
+PNG = _png()
 
 
 def make_mp4(path, seconds=2):

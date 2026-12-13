@@ -146,6 +146,40 @@ def S_clean(p):
 
 
 
+def test_compact_edition():
+    """Édition Compact : seulement Flux.2 Klein distillé installé -> images IA + vidéos en images animées."""
+    import shutil
+    shutil.rmtree(config.COMFY_DIR / "models")
+    for f in ("klein_dist_unet", "qwen_fp8", "klein_vae", "esrgan"):
+        p = M.path_of(f)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(b"\0" * 1_100_000)
+    st = M.status()
+    assert st["video_mode"] == "images" and st["ready"] == {"image": True, "edit": True, "upscale": True, "video": True}, st
+    assert M.klein_distilled()
+    n0 = len(comfy.prompts)
+    j = wait(P.MANAGER.submit("image", {"prompt": "un renard", "enhance": False}))
+    assert j["status"] == "termine", j
+    wf = comfy.prompts[-1]
+    assert wf["1"]["inputs"]["unet_name"] == "flux-2-klein-4b-fp8.safetensors" and wf["2"]["inputs"]["clip_name"] == "qwen_3_4b_fp8_mixed.safetensors"
+    assert wf["7"]["inputs"]["steps"] == 4 and wf["9"]["inputs"]["cfg"] == 1
+    j = wait(P.MANAGER.submit("video", {"prompt": "un renard court", "seconds": 3, "enhance": False}))
+    assert j["status"] == "termine" and j["files"][0]["kind"] == "video", j
+    assert abs(montage.duration(config.MEDIA_DIR / j["files"][0]["name"]) - 3) < 0.3
+    assert "SaveVideo" not in {v["class_type"] for w in comfy.prompts[n0:] for v in w.values()}   # aucune vidéo IA demandée
+    (config.MEDIA_DIR / "uploads" / "b.png").write_bytes(FS.PNG)
+    j = wait(P.MANAGER.submit("edit", {"prompt": "de nuit", "image": "uploads/b.png", "enhance": False}))
+    assert j["status"] == "termine", j
+    assert comfy.prompts[-1]["15"]["inputs"]["cfg"] == 1 and comfy.prompts[-1]["13"]["inputs"]["steps"] == 4
+    j = wait(P.MANAGER.submit("film", {"title": "Compact", "scenes": [{"prompt": "a fox", "narration": "Un renard."}, {"prompt": "fox 2", "narration": "Il court."}],
+                                       "voice": "clone:narrateur", "subtitles": True, "seconds": 3}), 120)
+    assert j["status"] == "termine", j
+    assert montage.duration(config.MEDIA_DIR / j["files"][0]["name"]) >= 5
+    shutil.rmtree(config.COMFY_DIR / "models")
+    j = wait(P.MANAGER.submit("video", {"prompt": "x", "enhance": False}))
+    assert j["status"] == "erreur" and "manquants" in j["error"], j
+
+
 if __name__ == "__main__":
     for k, v in list(globals().items()):
         if k.startswith("test_"):

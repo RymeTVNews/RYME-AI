@@ -137,13 +137,14 @@ async function refreshJobs(){try{const d=await api("/api/media/jobs");JOBS=d.ite
  if(wasActive&&!act&&tab==="biblio")show("biblio");wasActive=act}catch(e){}}
 async function refreshLib(){try{LIB=(await api("/api/media/library")).items}catch(e){}}
 async function refreshStatus(){try{ST=await api("/api/media/status")}catch(e){return}
- $("#gpu").textContent=ST.vram_gb?`Carte graphique : ${ST.vram_gb} Go · qualité vidéo ${ST.tier==="pro"?"Pro":"standard"}`:"Carte graphique non détectée";
+ $("#gpu").textContent=ST.vram_gb?`Carte graphique : ${ST.vram_gb} Go · vidéo : ${ST.video_mode==="pro"?"IA Pro":ST.video_mode==="standard"?"IA standard":"images animées"}`:"Carte graphique non détectée";
  const b=$("#banner");b.replaceChildren();const add=(m,bad)=>b.append(h("div",{class:bad?"bad":""},m));
  if(!ST.comfy)add("Le moteur de création (ComfyUI) ne répond pas. Fermez RYME AI et relancez-le avec LANCER_RYME_AI.bat (attendez 1 à 2 minutes au premier démarrage).",1);
- const F=ST.features||{};const miss=[];if(!F.image?.ready)miss.push("images");if(!(F.video?.ready||F.video_pro?.ready))miss.push("vidéos");
- if(miss.length)add("Modèles manquants pour : "+miss.join(" et ")+". Relancez INSTALLER_RYME_AI.bat pour les télécharger (reprise automatique si interrompu).");
+ const R=ST.ready||{};if(!R.image)add("Modèles d'images manquants. Relancez INSTALLER_RYME_AI.bat (ou INSTALLER_RYME_AI_COMPACT.bat) pour les télécharger (reprise automatique si interrompu).");
+ else if(ST.video_mode==="images")add("Édition Compact : les vidéos et les plans des films sont des images créées par l'IA puis animées (zoom, panoramique), avec voix et sous-titres. La génération vidéo par IA demande l'édition complète.");
+ else if(!R.video)add("Modèles vidéo manquants. Relancez INSTALLER_RYME_AI.bat pour les télécharger.");
  if(!ST.ffmpeg)add("ffmpeg est introuvable : le montage de films ne fonctionnera pas (INSTALLER_RYME_AI.bat l'installe).");
- if(ST.comfy&&ST.features&&!F.image?.ready&&!F.video?.ready){}}
+ }
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeLb()});
 show("image");refreshStatus();refreshLib();refreshJobs();
 setInterval(refreshJobs,2000);setInterval(refreshStatus,15000);

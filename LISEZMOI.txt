@@ -7,6 +7,11 @@ INSTALLATION (Windows 10/11, carte NVIDIA 12 Go minimum, 70 Go libres)
    Les telechargements sont longs (50 Go). Si ca s'arrete : relancez le meme fichier, il reprend.
 3. A la fin, un raccourci "RYME AI" apparait sur le bureau.
 
+EDITION COMPACT (30 Go maximum sur le disque)
+- Double-cliquez sur INSTALLER_RYME_AI_COMPACT.bat au lieu de INSTALLER_RYME_AI.bat.
+- Images par IA, retouche, agrandissement, films avec voix et sous-titres.
+- Les videos sont des images creees par l'IA puis animees (zoom, panoramique) : pas de video generee par IA.
+
 UTILISATION
 - Double-cliquez sur "RYME AI". Laissez les fenetres noires ouvertes.
 - La page s'ouvre : http://127.0.0.1:8000  (le premier demarrage prend 1 a 2 minutes)

@@ -1,6 +1,7 @@
 # Installation de RYME AI - edition carte graphique (Windows 10/11, NVIDIA 12 Go minimum, 20 Go et plus recommande)
-# Options : -Pro (force les modeles video Pro) / -SansPro (jamais) / -Verifier (liste ce qui manque, ne telecharge rien)
-param([switch]$Pro, [switch]$SansPro, [switch]$Verifier)
+# Options : -Compact (edition 30 Go maximum : images + films en images animees, sans video IA)
+#           -Pro (force les modeles video Pro) / -SansPro (jamais) / -Verifier (liste ce qui manque, ne telecharge rien)
+param([switch]$Compact, [switch]$Pro, [switch]$SansPro, [switch]$Verifier)
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 Set-Location $PSScriptRoot
@@ -48,19 +49,25 @@ if ($vram -lt 11500) {
     $r = Read-Host "Moins de 12 Go de VRAM : les videos seront tres lentes ou echoueront. Continuer quand meme ? (o/n)"
     if ($r -ne "o") { exit 1 }
 }
-$wantPro = ($Pro -or ($vram -ge 20000)) -and (-not $SansPro)
-if ($wantPro) { Write-Host "Qualite video : PRO (Wan 2.2 14B) + standard" -ForegroundColor Green } else { Write-Host "Qualite video : standard (Wan 2.2 5B)" -ForegroundColor Green }
+$wantPro = ($Pro -or ($vram -ge 20000)) -and (-not $SansPro) -and (-not $Compact)
+if ($Compact) { Write-Host "Edition COMPACT (30 Go maximum) : images IA, retouche, films en images animees avec voix et sous-titres. Pas de video IA." -ForegroundColor Green }
+elseif ($wantPro) { Write-Host "Qualite video : PRO (Wan 2.2 14B) + standard" -ForegroundColor Green } else { Write-Host "Qualite video : standard (Wan 2.2 5B)" -ForegroundColor Green }
 
 # 2. Catalogue des modeles et espace disque
 $cat = Get-Content (Join-Path $PSScriptRoot "ryme\media\models.json") -Raw -Encoding UTF8 | ConvertFrom-Json
 $packs = @("image", "video"); if ($wantPro) { $packs += "pro" }
+$prof = $cat.profiles.complet; $extraIds = @()
+if ($Compact) { $prof = $cat.profiles.compact; $packs = @($prof.packs); $extraIds = @($prof.ids) }
+$llm = $prof.llm
 $comfy = Join-Path $PSScriptRoot "ComfyUI_windows_portable"
 $models = Join-Path $comfy "ComfyUI\models"
-$todo = @($cat.files | Where-Object { $packs -contains $_.pack })
-$needGb = 3 + 9   # ComfyUI + modele de texte
+$todo = @($cat.files | Where-Object { ($packs -contains $_.pack) -or ($extraIds -contains $_.id) })
+$needGb = 0
+if (-not (Test-Path "$comfy\python_embeded\python.exe")) { $needGb += 10 }   # ComfyUI : archive 2 Go + dossier decompresse 7 Go (l'archive est supprimee ensuite)
 foreach ($f in $todo) { if (-not (Test-Path (Join-Path $models $f.dest))) { $needGb += $f.gb } }
 $drive = (Get-Item $PSScriptRoot).PSDrive
 $freeGb = [math]::Round($drive.Free / 1GB, 0)
+if ($Compact) { Write-Host ("Place occupee une fois installe (estimation) : environ " + $prof.overhead_gb + " Go de programmes + " + [math]::Round((($todo | Measure-Object gb -Sum).Sum),0) + " Go de modeles, soit moins de 30 Go.") }
 Write-Host ("A telecharger : environ " + [math]::Round($needGb,0) + " Go - espace libre sur " + $drive.Name + ": : " + $freeGb + " Go")
 if ($Verifier) {
     foreach ($f in $todo) { if (Test-Path (Join-Path $models $f.dest)) { Write-Host ("  OK       " + $f.dest) } else { Write-Host ("  MANQUANT " + $f.dest) -ForegroundColor Yellow } }
@@ -96,13 +103,17 @@ if (-not (Test-Path ".venv\Scripts\python.exe")) { & $py -m venv .venv }
 if ($LASTEXITCODE -ne 0) { Fail "L'installation des composants Python a echoue (connexion internet ?)." }
 
 # 5. Modele de texte (discussion, scenarios, descriptions)
-Say "Demarrage d'Ollama et telechargement du modele de texte (environ 9 Go)"
+Say ("Demarrage d'Ollama et telechargement du modele de texte " + $llm)
 & $ollama list *> $null
 if ($LASTEXITCODE -ne 0) { Start-Process $ollama -ArgumentList "serve" -WindowStyle Hidden; Start-Sleep -Seconds 6 }
-& $ollama pull qwen3:14b
+& $ollama pull $llm
 if ($LASTEXITCODE -ne 0) { Fail "Le telechargement du modele de texte a echoue. Relancez le script : il reprendra ou il s'est arrete." }
-& $ollama pull moondream
-if ($LASTEXITCODE -ne 0) { Warn "(modele de vision non installe : les images jointes ne seront pas decrites dans la discussion)" }
+if ($prof.vision) {
+    & $ollama pull moondream
+    if ($LASTEXITCODE -ne 0) { Warn "(modele de vision non installe : les images jointes ne seront pas decrites dans la discussion)" }
+}
+$flag = Join-Path $PSScriptRoot "compact.flag"
+if ($Compact) { Set-Content $flag $llm -Encoding ASCII } elseif (Test-Path $flag) { Remove-Item $flag }
 
 # 6. ComfyUI (moteur image / video)
 if (-not (Test-Path "$comfy\python_embeded\python.exe")) {

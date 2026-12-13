@@ -125,6 +125,20 @@
    "url": "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/vae/wan_2.1_vae.safetensors",
    "gb": 0.25,
    "pack": "pro"
+  },
+  {
+   "id": "klein_dist_unet",
+   "dest": "diffusion_models/flux-2-klein-4b-fp8.safetensors",
+   "url": "https://huggingface.co/black-forest-labs/FLUX.2-klein-4b-fp8/resolve/main/flux-2-klein-4b-fp8.safetensors",
+   "gb": 4.0,
+   "pack": "compact"
+  },
+  {
+   "id": "qwen_fp8",
+   "dest": "text_encoders/qwen_3_4b_fp8_mixed.safetensors",
+   "url": "https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files/text_encoders/qwen_3_4b_fp8_mixed.safetensors",
+   "gb": 5.63,
+   "pack": "compact"
   }
  ],
  "packs": {
@@ -136,6 +150,33 @@
   },
   "pro": {
    "label": "Vid\u00e9o Pro (Wan 2.2 14B, GPU 20 Go et plus)"
+  },
+  "compact": {
+   "label": "\u00c9dition Compact (Flux.2 Klein 4B distill\u00e9, 4 \u00e9tapes)"
+  }
+ },
+ "profiles": {
+  "complet": {
+   "packs": [
+    "image",
+    "video"
+   ],
+   "ids": [],
+   "llm": "qwen3:14b",
+   "vision": true,
+   "overhead_gb": 16
+  },
+  "compact": {
+   "packs": [
+    "compact"
+   ],
+   "ids": [
+    "klein_vae",
+    "esrgan"
+   ],
+   "llm": "qwen3:4b",
+   "vision": false,
+   "overhead_gb": 14.5
   }
  }
 }

@@ -148,3 +148,32 @@ def assemble(scenes, out, size=(1280, 720), fps=24, transition=0.5, subtitles=Tr
     if enc is None:
         raise MontageError("le montage a échoué : " + err.strip()[-250:])
     return {"path": str(out), "duration": round(total, 2), "subtitles": used_subs, "encoder": enc}
+
+
+KB_MODES = ("in", "pan_right", "out", "pan_left")
+
+
+def ken_burns(image, out, seconds=5, size=(1280, 720), fps=24, mode="in"):
+    """Anime une image fixe (zoom ou panoramique lent) -> MP4. Édition Compact : pas de génération vidéo par IA."""
+    ff = _ff()
+    W, H = size
+    n = max(1, int(round(seconds * fps)))
+    if mode == "out":
+        z, x, y = "if(eq(on,0),1.25,max(zoom-0.0009,1.0))", "iw/2-(iw/zoom/2)", "ih/2-(ih/zoom/2)"
+    elif mode == "pan_right":
+        z, x, y = "1.18", f"(iw-iw/zoom)*on/{n}", "ih/2-(ih/zoom/2)"
+    elif mode == "pan_left":
+        z, x, y = "1.18", f"(iw-iw/zoom)*(1-on/{n})", "ih/2-(ih/zoom/2)"
+    else:
+        z, x, y = "min(zoom+0.0009,1.25)", "iw/2-(iw/zoom/2)", "ih/2-(ih/zoom/2)"
+    vf = (f"scale={W * 2}:{H * 2}:force_original_aspect_ratio=increase,crop={W * 2}:{H * 2},"
+          f"zoompan=z='{z}':x='{x}':y='{y}':d={n}:s={W}x{H}:fps={fps},format=yuv420p")
+    err = ""
+    for name, enc in _encoders():
+        cmd = [ff, "-y", "-hide_banner", "-loglevel", "error", "-i", str(image), "-vf", vf, "-frames:v", str(n), *enc,
+               "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(out)]
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
+        if r.returncode == 0 and Path(out).is_file() and Path(out).stat().st_size > 0:
+            return str(out)
+        err = r.stderr[-300:]
+    raise MontageError("l'animation de l'image a échoué : " + err.strip()[-200:])

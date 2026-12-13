@@ -49,11 +49,42 @@ def txt2img(prompt, width=1024, height=1024, seed=None, steps=8, prefix="RYME_im
     return w, "10"
 
 
-def edit_image(prompt, image_name, seed=None, steps=20, prefix="RYME_edit"):
-    """Modifier une image existante d'après une consigne (Flux.2 Klein)."""
+def txt2img_klein(prompt, width=1024, height=1024, seed=None, steps=4, prefix="RYME_img"):
+    """Texte -> image avec Flux.2 Klein 4B distillé (édition Compact : 4 étapes, tient dans 10 Go de disque)."""
+    w, h = snap(width, 16, 256, 2048), snap(height, 16, 256, 2048)
+    wf = {
+        "1": {"class_type": "UNETLoader", "inputs": {"unet_name": M.name_of("klein_dist_unet"), "weight_dtype": "default"}},
+        "2": {"class_type": "CLIPLoader", "inputs": {"clip_name": M.name_of("qwen_fp8"), "type": "flux2"}},
+        "3": {"class_type": "VAELoader", "inputs": {"vae_name": M.name_of("klein_vae")}},
+        "4": {"class_type": "CLIPTextEncode", "inputs": {"text": prompt, "clip": ["2", 0]}},
+        "5": {"class_type": "ConditioningZeroOut", "inputs": {"conditioning": ["4", 0]}},
+        "6": {"class_type": "EmptyFlux2LatentImage", "inputs": {"width": w, "height": h, "batch_size": 1}},
+        "7": {"class_type": "Flux2Scheduler", "inputs": {"steps": int(steps), "width": w, "height": h}},
+        "8": {"class_type": "KSamplerSelect", "inputs": {"sampler_name": "euler"}},
+        "9": {"class_type": "CFGGuider", "inputs": {"model": ["1", 0], "positive": ["4", 0], "negative": ["5", 0], "cfg": 1}},
+        "10": {"class_type": "RandomNoise", "inputs": {"noise_seed": seed_or_random(seed)}},
+        "11": {"class_type": "SamplerCustomAdvanced", "inputs": {"noise": ["10", 0], "guider": ["9", 0], "sampler": ["8", 0],
+               "sigmas": ["7", 0], "latent_image": ["6", 0]}},
+        "12": {"class_type": "VAEDecode", "inputs": {"samples": ["11", 0], "vae": ["3", 0]}},
+        "13": {"class_type": "SaveImage", "inputs": {"images": ["12", 0], "filename_prefix": prefix}},
+    }
+    return wf, "13"
+
+
+def image(prompt, width=1024, height=1024, seed=None, prefix="RYME_img"):
+    """Texte -> image avec le moteur installé (Z-Image-Turbo ou, en édition Compact, Flux.2 Klein distillé)."""
+    if M.klein_distilled():
+        return txt2img_klein(prompt, width, height, seed, prefix=prefix)
+    return txt2img(prompt, width, height, seed, prefix=prefix)
+
+
+def edit_image(prompt, image_name, seed=None, steps=None, prefix="RYME_edit", distilled=None):
+    """Modifier une image existante d'après une consigne (Flux.2 Klein ; version distillée en 4 étapes dans l'édition Compact)."""
+    distilled = M.klein_distilled() if distilled is None else distilled
+    steps = steps or (4 if distilled else 20)
     w = {
-        "1": {"class_type": "UNETLoader", "inputs": {"unet_name": M.name_of("klein_unet"), "weight_dtype": "default"}},
-        "2": {"class_type": "CLIPLoader", "inputs": {"clip_name": M.name_of("qwen"), "type": "flux2"}},
+        "1": {"class_type": "UNETLoader", "inputs": {"unet_name": M.name_of("klein_dist_unet" if distilled else "klein_unet"), "weight_dtype": "default"}},
+        "2": {"class_type": "CLIPLoader", "inputs": {"clip_name": M.name_of("qwen_fp8" if distilled else "qwen"), "type": "flux2"}},
         "3": {"class_type": "VAELoader", "inputs": {"vae_name": M.name_of("klein_vae")}},
         "4": {"class_type": "LoadImage", "inputs": {"image": image_name}},
         "5": {"class_type": "ImageScaleToTotalPixels", "inputs": {"image": ["4", 0], "upscale_method": "nearest-exact", "megapixels": 1, "resolution_steps": 1}},
@@ -66,7 +97,7 @@ def edit_image(prompt, image_name, seed=None, steps=20, prefix="RYME_edit"):
         "12": {"class_type": "EmptyFlux2LatentImage", "inputs": {"width": ["6", 0], "height": ["6", 1], "batch_size": 1}},
         "13": {"class_type": "Flux2Scheduler", "inputs": {"steps": int(steps), "width": ["6", 0], "height": ["6", 1]}},
         "14": {"class_type": "KSamplerSelect", "inputs": {"sampler_name": "euler"}},
-        "15": {"class_type": "CFGGuider", "inputs": {"model": ["1", 0], "positive": ["10", 0], "negative": ["11", 0], "cfg": 5}},
+        "15": {"class_type": "CFGGuider", "inputs": {"model": ["1", 0], "positive": ["10", 0], "negative": ["11", 0], "cfg": 1 if distilled else 5}},
         "16": {"class_type": "RandomNoise", "inputs": {"noise_seed": seed_or_random(seed)}},
         "17": {"class_type": "SamplerCustomAdvanced", "inputs": {"noise": ["16", 0], "guider": ["15", 0], "sampler": ["14", 0],
                "sigmas": ["13", 0], "latent_image": ["12", 0]}},

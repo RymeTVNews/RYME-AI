@@ -28,6 +28,8 @@ def all_workflows():
     yield W.txt2img("a cat")
     yield W.edit_image("make it night", "a.png")
     yield W.upscale("a.png")
+    yield W.txt2img_klein("a cat", 1024, 576)
+    yield W.edit_image("make it night", "a.png", distilled=True)
     for tier in ("standard", "pro"):
         for img in (None, "a.png"):
             yield W.video("a fox running", "16:9", 5, None, img, tier)
@@ -40,7 +42,7 @@ def test_all():
         check(wf, out)
         json.dumps(wf)
         n += 1
-    assert n == 11
+    assert n == 13
 
 
 def test_values():
