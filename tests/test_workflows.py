@@ -30,6 +30,8 @@ def all_workflows():
     yield W.upscale("a.png")
     yield W.txt2img_klein("a cat", 1024, 576)
     yield W.edit_image("make it night", "a.png", distilled=True)
+    yield W.txt2img_sd15("a cat", 512, 288)
+    yield W.img2img_sd15("make it night", "a.png")
     for tier in ("standard", "pro"):
         for img in (None, "a.png"):
             yield W.video("a fox running", "16:9", 5, None, img, tier)
@@ -42,7 +44,7 @@ def test_all():
         check(wf, out)
         json.dumps(wf)
         n += 1
-    assert n == 13
+    assert n == 15
 
 
 def test_values():
@@ -58,7 +60,7 @@ def test_catalog():
     for feat, need in M.NEEDS.items():
         assert set(need) <= ids, feat
     for f in M.FILES.values():
-        assert f["url"].startswith("https://huggingface.co/") and f["dest"].split("/")[0] in ("diffusion_models", "text_encoders", "vae", "loras", "upscale_models")
+        assert f["url"].startswith("https://huggingface.co/") and f["dest"].split("/")[0] in ("diffusion_models", "text_encoders", "vae", "loras", "upscale_models", "checkpoints")
 
 
 if __name__ == "__main__":

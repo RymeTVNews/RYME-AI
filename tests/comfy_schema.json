@@ -24,6 +24,12 @@
    "clip"
   ]
  },
+ "CheckpointLoaderSimple": {
+  "optional": [],
+  "required": [
+   "ckpt_name"
+  ]
+ },
  "ConditioningZeroOut": {
   "optional": [],
   "required": [
@@ -57,6 +63,14 @@
    "width",
    "height",
    "length",
+   "batch_size"
+  ]
+ },
+ "EmptyLatentImage": {
+  "optional": [],
+  "required": [
+   "width",
+   "height",
    "batch_size"
   ]
  },
@@ -183,6 +197,14 @@
   "required": [
    "model",
    "shift"
+  ]
+ },
+ "ModelSamplingDiscrete": {
+  "optional": [],
+  "required": [
+   "model",
+   "sampling",
+   "zsnr"
   ]
  },
  "ModelSamplingSD3": {

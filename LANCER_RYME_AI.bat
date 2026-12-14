@@ -8,8 +8,14 @@ where ollama >nul 2>&1 || set "OLLAMA=%LOCALAPPDATA%\Programs\Ollama\ollama.exe"
 "%OLLAMA%" list >nul 2>&1
 if errorlevel 1 start "" /min "%OLLAMA%" serve
 
+set "COMFY_EXTRA="
+if exist "%~dp0cpu.flag" (
+  set "COMFY_EXTRA=--cpu"
+  set "RYME_CPU=1"
+  set "RYME_ENCODER=cpu"
+)
 rem ComfyUI : moteur de creation d'images et de videos (garde les modeles sur le disque, ne s'ouvre pas dans le navigateur)
-if exist "ComfyUI_windows_portable\python_embeded\python.exe" start "ComfyUI (images et videos)" /min /d "%~dp0ComfyUI_windows_portable" python_embeded\python.exe -s ComfyUI\main.py --windows-standalone-build --disable-auto-launch --listen 127.0.0.1 --port 8188
+if exist "ComfyUI_windows_portable\python_embeded\python.exe" start "ComfyUI (images et videos)" /min /d "%~dp0ComfyUI_windows_portable" python_embeded\python.exe -s ComfyUI\main.py --windows-standalone-build --disable-auto-launch --listen 127.0.0.1 --port 8188 %COMFY_EXTRA%
 set "RYME_COMFY_DIR=%~dp0ComfyUI_windows_portable\ComfyUI"
 rem Edition Compact : petit modele de texte
 if exist "%~dp0compact.flag" (

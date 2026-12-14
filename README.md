@@ -37,6 +37,15 @@ En une ligne : `$env:RYME_COMPACT = "1"` puis la commande `irm … | iex` de la 
 
 La vidéo par IA (Wan 2.2) ne tient pas en 30 Go avec les images : le modèle vidéo et son encodeur de texte pèsent à eux seuls plus de 15 Go.
 
+## Édition Processeur (sans carte graphique)
+
+`INSTALLER_RYME_AI_CPU.bat` (ou `install.ps1 -Cpu`) : pour un PC **sans carte NVIDIA**. Tout est calculé par le processeur et la mémoire vive ; environ **17 Go** sur le disque.
+
+* Images : Stable Diffusion 1.5 + LCM-LoRA (4 à 6 étapes, format 512 px), retouche par « refonte » de l'image d'origine (ressemblance partielle), agrandissement ×2.
+* Vidéos et films : images animées (zoom, panoramique) avec voix off, sous-titres et fondus. Pas de génération vidéo par IA.
+* Assistant : qwen3:4b (qwen3:1.7b si moins de 6 Go de RAM).
+* **Mémoire virtuelle** : un fichier d'échange alloué sur un disque (par exemple D:) évite les plantages « mémoire insuffisante », mais ce n'est **pas** de la RAM : il est lu à la vitesse du disque, beaucoup plus lente. Il ne remplace pas une carte graphique ; un SSD est fortement conseillé. Les modèles de cette édition sont choisis assez petits (≈ 2 Go) pour tenir dans la RAM.
+
 ## Installation
 
 **Méthode 1 (la plus simple)** — dans PowerShell :

@@ -180,6 +180,38 @@ def test_compact_edition():
     assert j["status"] == "erreur" and "manquants" in j["error"], j
 
 
+def test_cpu_edition():
+    """Édition Processeur : Stable Diffusion 1.5 + LCM, pas de carte graphique, films en images animées."""
+    import shutil
+    shutil.rmtree(config.COMFY_DIR / "models", ignore_errors=True)
+    for f in ("sd15", "lcm_lora", "esrgan"):
+        p = M.path_of(f)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(b"\0" * 1_100_000)
+    config.CPU_MODE = True
+    try:
+        st = M.status()
+        assert st["engine"] == "sd15" and st["cpu"] and st["video_mode"] == "images" and st["ready"]["image"] and st["ready"]["edit"], st
+        j = wait(P.MANAGER.submit("image", {"prompt": "un renard", "aspect": "16:9", "enhance": False}))
+        assert j["status"] == "termine", j
+        wf = comfy.prompts[-1]
+        assert wf["1"]["class_type"] == "CheckpointLoaderSimple" and wf["3"]["inputs"]["sampling"] == "lcm" and wf["7"]["inputs"]["sampler_name"] == "lcm"
+        assert wf["6"]["inputs"]["width"] <= 640 and wf["6"]["inputs"]["width"] % 8 == 0 and wf["6"]["inputs"]["height"] % 8 == 0
+        (config.MEDIA_DIR / "uploads" / "c.png").write_bytes(FS.PNG)
+        j = wait(P.MANAGER.submit("edit", {"prompt": "de nuit", "image": "uploads/c.png", "enhance": False}))
+        assert j["status"] == "termine", j
+        assert comfy.prompts[-1]["9"]["inputs"]["denoise"] < 1
+        n0 = len(comfy.prompts)
+        j = wait(P.MANAGER.submit("film", {"title": "CPU", "scenes": [{"prompt": "a fox", "narration": ""}, {"prompt": "fox 2", "narration": ""}],
+                                           "voice": "aucune", "subtitles": False, "seconds": 3}), 120)
+        assert j["status"] == "termine", j
+        assert montage.duration(config.MEDIA_DIR / j["files"][0]["name"]) >= 5
+        assert all("SaveVideo" not in {v["class_type"] for v in w.values()} for w in comfy.prompts[n0:])
+        assert max(v["inputs"]["width"] for w in comfy.prompts[n0:] for v in w.values() if v["class_type"] == "EmptyLatentImage") <= 704
+    finally:
+        config.CPU_MODE = False
+
+
 if __name__ == "__main__":
     for k, v in list(globals().items()):
         if k.startswith("test_"):

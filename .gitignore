@@ -7,3 +7,4 @@ voix/references/*
 !voix/references/LISEZMOI.txt
 .venv-voix/
 compact.flag
+cpu.flag

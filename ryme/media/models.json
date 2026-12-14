@@ -139,6 +139,20 @@
    "url": "https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files/text_encoders/qwen_3_4b_fp8_mixed.safetensors",
    "gb": 5.63,
    "pack": "compact"
+  },
+  {
+   "id": "sd15",
+   "dest": "checkpoints/v1-5-pruned-emaonly-fp16.safetensors",
+   "url": "https://huggingface.co/Comfy-Org/stable-diffusion-v1-5-archive/resolve/main/v1-5-pruned-emaonly-fp16.safetensors",
+   "gb": 2.13,
+   "pack": "cpu"
+  },
+  {
+   "id": "lcm_lora",
+   "dest": "loras/lcm-lora-sdv1-5.safetensors",
+   "url": "https://huggingface.co/latent-consistency/lcm-lora-sdv1-5/resolve/main/pytorch_lora_weights.safetensors",
+   "gb": 0.14,
+   "pack": "cpu"
   }
  ],
  "packs": {
@@ -153,6 +167,9 @@
   },
   "compact": {
    "label": "\u00c9dition Compact (Flux.2 Klein 4B distill\u00e9, 4 \u00e9tapes)"
+  },
+  "cpu": {
+   "label": "\u00c9dition Processeur (Stable Diffusion 1.5 + LCM, 4 \u00e0 6 \u00e9tapes)"
   }
  },
  "profiles": {
@@ -172,6 +189,17 @@
    ],
    "ids": [
     "klein_vae",
+    "esrgan"
+   ],
+   "llm": "qwen3:4b",
+   "vision": false,
+   "overhead_gb": 14.5
+  },
+  "cpu": {
+   "packs": [
+    "cpu"
+   ],
+   "ids": [
     "esrgan"
    ],
    "llm": "qwen3:4b",

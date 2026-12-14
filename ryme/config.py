@@ -81,6 +81,7 @@ _ROOT = Path(__file__).resolve().parent.parent
 COMFY_DIR = Path(os.getenv("RYME_COMFY_DIR", _ROOT / "ComfyUI_windows_portable" / "ComfyUI"))   # dossier « ComfyUI » (contient models/)
 MEDIA_DIR = WORKSPACE / "media"
 MEDIA_DIR.mkdir(parents=True, exist_ok=True)
+CPU_MODE = os.getenv("RYME_CPU", "0") == "1"   # édition Processeur : pas de carte graphique, modèles légers
 VIDEO_TIER = os.getenv("RYME_VIDEO_TIER", "auto")   # auto | standard | pro
 JOB_TIMEOUT = int(os.getenv("RYME_JOB_TIMEOUT", "3600"))   # secondes max par tâche (une vidéo Pro peut durer longtemps)
 PROMPT_MODEL = os.getenv("RYME_PROMPT_MODEL", "")   # modèle qui améliore les descriptions (par défaut : le modèle principal)

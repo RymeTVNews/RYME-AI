@@ -78,8 +78,7 @@ def run_image(job, ctl):
     text = _prompt(p, "image", ctl)
     job["params"]["final_prompt"] = text
     enhance.release_gpu()
-    long_side = {"rapide": 768, "standard": 1024, "haute": 1536}.get(p.get("quality", "standard"), 1024)
-    w, h = W.size_for(p.get("aspect", "1:1"), long_side, 16)
+    w, h = W.size_for(p.get("aspect", "1:1"), W.long_side(p.get("quality", "standard")), 16)
     n = max(1, min(4, int(p.get("count", 1))))
     for i in range(n):
         wf, out = W.image(text, w, h, seed=p.get("seed") if n == 1 else None)
@@ -141,7 +140,7 @@ def run_video(job, ctl):
         if p.get("image"):
             src = media_path(p["image"])
         else:
-            w, h = W.size_for(p.get("aspect", "16:9"), 1280, 16)
+            w, h = W.size_for(p.get("aspect", "16:9"), W.long_side(still=True), 16)
             wf, out = W.image(text, w, h, seed=p.get("seed"))
             data = client.run(wf, out, _tick(ctl, "Image", 0, 2), ctl.cancelled)[0][1]
             src = UPLOADS / slug("depart", "png")
@@ -156,7 +155,7 @@ def run_video(job, ctl):
     if not img_file and p.get("image_first"):   # image d'abord (plus fidèle), puis animation
         _ready(ctl, M.image_feature())
         steps = 2
-        w, h = W.size_for(p.get("aspect", "16:9"), 1280, 16)
+        w, h = W.size_for(p.get("aspect", "16:9"), W.long_side(still=True), 16)
         wf, out = W.image(text, w, h)
         data = client.run(wf, out, _tick(ctl, "Image de départ", 0, 2), ctl.cancelled)[0][1]
         nm = slug("depart", "png")
@@ -196,7 +195,7 @@ def run_film(job, ctl):
     for i, sc in enumerate(scenes):
         base = 100 * i / n
         ctl.progress(f"Plan {i + 1}/{n} : image", base)
-        w, h = W.size_for(aspect, 1280, 16)
+        w, h = W.size_for(aspect, W.long_side(still=True), 16)
         wf, out = W.image(sc["prompt"], w, h, seed=(int(seed) + i if seed not in (None, "", -1) else None))
         img = client.run(wf, out, _tick(ctl, f"Plan {i + 1}/{n} : image", i, n), ctl.cancelled)[0][1]
         (work / f"s{i}.png").write_bytes(img)

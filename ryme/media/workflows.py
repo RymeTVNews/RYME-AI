@@ -71,8 +71,54 @@ def txt2img_klein(prompt, width=1024, height=1024, seed=None, steps=4, prefix="R
     return wf, "13"
 
 
+NEG_SD = "blurry, low quality, deformed, bad anatomy, extra fingers, watermark, text, signature"
+
+
+def _sd15_base(prompt):
+    return {
+        "1": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": M.name_of("sd15")}},
+        "2": {"class_type": "LoraLoaderModelOnly", "inputs": {"model": ["1", 0], "lora_name": M.name_of("lcm_lora"), "strength_model": 1}},
+        "3": {"class_type": "ModelSamplingDiscrete", "inputs": {"model": ["2", 0], "sampling": "lcm", "zsnr": False}},
+        "4": {"class_type": "CLIPTextEncode", "inputs": {"text": prompt, "clip": ["1", 1]}},
+        "5": {"class_type": "CLIPTextEncode", "inputs": {"text": NEG_SD, "clip": ["1", 1]}},
+    }
+
+
+def txt2img_sd15(prompt, width=512, height=512, seed=None, steps=5, prefix="RYME_img"):
+    """Texte -> image sur processeur : Stable Diffusion 1.5 + LCM-LoRA (4 à 6 étapes, ~2 Go)."""
+    wf = _sd15_base(prompt)
+    wf["6"] = {"class_type": "EmptyLatentImage", "inputs": {"width": snap(width, 8, 256, 1024), "height": snap(height, 8, 256, 1024), "batch_size": 1}}
+    wf["7"] = {"class_type": "KSampler", "inputs": {"model": ["3", 0], "positive": ["4", 0], "negative": ["5", 0], "latent_image": ["6", 0],
+               "seed": seed_or_random(seed), "steps": int(steps), "cfg": 1.5, "sampler_name": "lcm", "scheduler": "sgm_uniform", "denoise": 1}}
+    wf["8"] = {"class_type": "VAEDecode", "inputs": {"samples": ["7", 0], "vae": ["1", 2]}}
+    wf["9"] = {"class_type": "SaveImage", "inputs": {"images": ["8", 0], "filename_prefix": prefix}}
+    return wf, "9"
+
+
+def img2img_sd15(prompt, image_name, seed=None, denoise=0.55, steps=6, prefix="RYME_edit"):
+    """Retouche sur processeur : l'image est refaite à partir de la photo d'origine selon la consigne (ressemblance partielle)."""
+    wf = _sd15_base(prompt)
+    wf["6"] = {"class_type": "LoadImage", "inputs": {"image": image_name}}
+    wf["7"] = {"class_type": "ImageScaleToTotalPixels", "inputs": {"image": ["6", 0], "upscale_method": "lanczos", "megapixels": 0.3, "resolution_steps": 8}}
+    wf["8"] = {"class_type": "VAEEncode", "inputs": {"pixels": ["7", 0], "vae": ["1", 2]}}
+    wf["9"] = {"class_type": "KSampler", "inputs": {"model": ["3", 0], "positive": ["4", 0], "negative": ["5", 0], "latent_image": ["8", 0],
+               "seed": seed_or_random(seed), "steps": int(steps), "cfg": 1.5, "sampler_name": "lcm", "scheduler": "sgm_uniform", "denoise": denoise}}
+    wf["10"] = {"class_type": "VAEDecode", "inputs": {"samples": ["9", 0], "vae": ["1", 2]}}
+    wf["11"] = {"class_type": "SaveImage", "inputs": {"images": ["10", 0], "filename_prefix": prefix}}
+    return wf, "11"
+
+
+def long_side(quality="standard", still=False):
+    """Grand côté des images selon le moteur (Stable Diffusion 1.5 : 512 pixels naturels)."""
+    if M.engine() == "sd15":
+        return 640 if still else {"rapide": 384, "standard": 512, "haute": 640}.get(quality, 512)
+    return 1280 if still else {"rapide": 768, "standard": 1024, "haute": 1536}.get(quality, 1024)
+
+
 def image(prompt, width=1024, height=1024, seed=None, prefix="RYME_img"):
-    """Texte -> image avec le moteur installé (Z-Image-Turbo ou, en édition Compact, Flux.2 Klein distillé)."""
+    """Texte -> image avec le moteur installé (Z-Image-Turbo, Flux.2 Klein distillé en Compact, ou SD 1.5 + LCM sur processeur)."""
+    if M.engine() == "sd15":
+        return txt2img_sd15(prompt, width, height, seed, prefix=prefix)
     if M.klein_distilled():
         return txt2img_klein(prompt, width, height, seed, prefix=prefix)
     return txt2img(prompt, width, height, seed, prefix=prefix)
@@ -80,6 +126,8 @@ def image(prompt, width=1024, height=1024, seed=None, prefix="RYME_img"):
 
 def edit_image(prompt, image_name, seed=None, steps=None, prefix="RYME_edit", distilled=None):
     """Modifier une image existante d'après une consigne (Flux.2 Klein ; version distillée en 4 étapes dans l'édition Compact)."""
+    if distilled is None and M.engine() == "sd15":
+        return img2img_sd15(prompt, image_name, seed, prefix=prefix)
     distilled = M.klein_distilled() if distilled is None else distilled
     steps = steps or (4 if distilled else 20)
     w = {
