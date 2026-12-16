@@ -78,6 +78,7 @@ def system_prompt(root: Path) -> str:
 
 # ---- Atelier image / vidéo (édition GPU) ----
 _ROOT = Path(__file__).resolve().parent.parent
+COMFY_LOG = Path(os.getenv("RYME_COMFY_LOG", _ROOT / "logs" / "comfyui.log"))   # journal de ComfyUI (écrit par LANCER_RYME_AI.bat)
 COMFY_DIR = Path(os.getenv("RYME_COMFY_DIR", _ROOT / "ComfyUI_windows_portable" / "ComfyUI"))   # dossier « ComfyUI » (contient models/)
 MEDIA_DIR = WORKSPACE / "media"
 MEDIA_DIR.mkdir(parents=True, exist_ok=True)

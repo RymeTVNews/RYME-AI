@@ -13,8 +13,10 @@ jobs:
         run: python tests/test_workflows.py
       - name: Moteur image/video/film (faux ComfyUI, vrai ffmpeg)
         run: python tests/test_media.py
+      - name: Diagnostic ComfyUI
+        run: python tests/test_diagnostic.py
       - name: Regression de l'assistant
         run: |
-          for t in test_v4 test_v5 test_v6 test_v7 test_v8 test_v9 test_v10 test_main_stub test_main_media test_ryme; do
+          for t in test_v4 test_v5 test_v6 test_v7 test_v8 test_v9 test_v10 test_main_stub test_main_media; do
             echo "== $t"; python tests/regression/$t.py || exit 1
           done

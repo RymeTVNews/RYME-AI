@@ -52,7 +52,8 @@ class ComfyClient:
         except http.HttpError as e:
             raise ComfyError("ComfyUI a refusé la demande : " + explain(e.body))
         except OSError:
-            raise ComfyError("ComfyUI ne répond pas. Lancez RYME AI avec LANCER_RYME_AI.bat.")
+            from . import diagnostic
+            raise ComfyError(diagnostic.down_message())
         return r["prompt_id"]
 
     def interrupt(self):
@@ -90,7 +91,8 @@ class ComfyClient:
             try:
                 h = http.get_json(f"{self.url}/history/{pid}")
             except OSError:
-                raise ComfyError("ComfyUI s'est arrêté pendant la création (mémoire de la carte insuffisante ?).")
+                from . import diagnostic
+                raise ComfyError("ComfyUI s'est arrêté pendant la création. " + (diagnostic.explain_log() or "Mémoire de la carte insuffisante ? Fermez les autres programmes et réessayez."))
             if pid in h:
                 entry = h[pid]
                 st = entry.get("status", {})

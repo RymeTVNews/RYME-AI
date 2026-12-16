@@ -283,6 +283,16 @@ def media_status():
     return media.status()
 
 
+@app.get("/api/media/diagnostic")
+def media_diagnostic():
+    return media.diagnostic_report()
+
+
+@app.post("/api/media/test")
+def media_test():
+    return media.test_comfy()
+
+
 @app.post("/api/media/submit")
 def media_submit(j: MediaJob):
     return media.public_job(_guard(lambda: media.submit(j.kind, j.params, j.title)))

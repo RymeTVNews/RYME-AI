@@ -4,7 +4,7 @@ import re
 import time
 from pathlib import Path
 from .. import config, tts, voice_clone
-from . import models as M, pipeline as P, storyboard, enhance, workflows as W
+from . import models as M, pipeline as P, storyboard, enhance, workflows as W, diagnostic
 
 IMG_MAGIC = ((b"\x89PNG", ".png"), (b"\xff\xd8\xff", ".jpg"), (b"RIFF", ".webp"))
 ASPECTS = tuple(W.ASPECTS)
@@ -136,3 +136,11 @@ def can_run(kind: str) -> bool:
         return False
     ready = M.status()["ready"]
     return bool(ready["image"] if kind == "image" else ready["video"]) and P.client.alive()
+
+
+def diagnostic_report():
+    return diagnostic.report(P.client)
+
+
+def test_comfy():
+    return diagnostic.smoke(P.client)

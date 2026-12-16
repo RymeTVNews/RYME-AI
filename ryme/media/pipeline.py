@@ -5,6 +5,7 @@ import unicodedata
 from pathlib import Path
 from .. import config, tts, voice_clone
 from . import enhance, models as M, montage, storyboard, workflows as W
+from . import diagnostic
 from .comfy_client import ComfyClient, ComfyError, Cancelled
 from .jobs import JobManager
 
@@ -37,7 +38,7 @@ def _need(feature):
 
 def _ready(ctl, feature):
     if not client.alive():
-        raise ComfyError("ComfyUI ne répond pas. Fermez RYME AI puis relancez-le avec LANCER_RYME_AI.bat.")
+        raise ComfyError(diagnostic.down_message())
     _need(feature)
 
 

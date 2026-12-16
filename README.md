@@ -58,6 +58,15 @@ irm https://raw.githubusercontent.com/RymeTVNews/RYME-AI/main/install-online.ps1
 
 L'installateur vérifie la carte et l'espace disque, installe Python, Ollama, 7-Zip, ffmpeg, ComfyUI, puis télécharge les modèles. **Si le téléchargement s'interrompt, relancez simplement l'installateur : il reprend où il s'est arrêté.** `INSTALLER_RYME_AI.bat -Verifier` liste ce qui manque ; `-Pro` / `-SansPro` forcent ou évitent le pack Pro.
 
+## Pilote NVIDIA, CUDA et outils (Windows 10 64 bits)
+
+L'installeur vérifie le pilote NVIDIA (CUDA est inclus dans le pilote ; ComfyUI embarque son propre moteur CUDA) :
+- pilote 580 ou plus : ComfyUI standard (CUDA 13) ;
+- pilote plus ancien : l'installeur tente d'installer le pilote Studio Windows 10 64 bits (téléchargé depuis NVIDIA), puis redémarrage du PC si demandé ; à défaut il installe la version ComfyUI CUDA 12.6, compatible avec les pilotes 528 et plus.
+- Il installe aussi Visual C++ (indispensable à PyTorch), Git, 7-Zip, FFmpeg et, avec `-Cuda`, le CUDA Toolkit (facultatif).
+- `INSTALLER_REPARER.bat` : met ComfyUI à jour, remplace le moteur si le pilote ne convient pas (les modèles sont conservés), retélécharge les modèles incomplets.
+- `DIAGNOSTIC.bat` et le bouton « Tester ComfyUI » de l'Atelier : indiquent la cause d'un échec. Journal : `logs\comfyui.log`.
+
 ## Utilisation
 
 Double-cliquez sur le raccourci **RYME AI** du bureau (ou `LANCER_RYME_AI.bat`). Deux fenêtres noires s'ouvrent (à laisser ouvertes), puis la page s'affiche : <http://127.0.0.1:8000>. Le premier démarrage de ComfyUI prend 1 à 2 minutes.

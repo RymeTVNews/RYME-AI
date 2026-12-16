@@ -2,7 +2,8 @@
 # Options : -Cpu (PC SANS carte NVIDIA : images par processeur, Stable Diffusion 1.5 + LCM, films en images animees)
 #           -Compact (edition 30 Go maximum : images + films en images animees, sans video IA)
 #           -Pro (force les modeles video Pro) / -SansPro (jamais) / -Verifier (liste ce qui manque, ne telecharge rien)
-param([switch]$Cpu, [switch]$Compact, [switch]$Pro, [switch]$SansPro, [switch]$Verifier)
+#           -Reparer (met ComfyUI a jour, reinstalle ses composants et retelecharge les modeles incomplets) / -Cuda (installe aussi le kit CUDA Toolkit, facultatif) / -SansPilote (ne touche pas au pilote NVIDIA)
+param([switch]$Cpu, [switch]$Compact, [switch]$Pro, [switch]$SansPro, [switch]$Verifier, [switch]$Reparer, [switch]$Cuda, [switch]$SansPilote)
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 Set-Location $PSScriptRoot
@@ -23,6 +24,46 @@ function Find-Python {
         if ($p -and (Test-Path $p)) { return $p }
     }
     return $null
+}
+
+
+# --- Pilote NVIDIA / CUDA ---
+$DRIVER_MIN = 580   # ComfyUI actuel (CUDA 13) exige un pilote 580 ou plus ; en dessous on utilise la version CUDA 12.6 (pilote 528 ou plus)
+$DRIVER_MIN_126 = 528
+function Find-NvSmi {
+    $c = Get-Command nvidia-smi -ErrorAction SilentlyContinue
+    if ($c) { return $c.Source }
+    foreach ($p in @("$env:SystemRoot\System32\nvidia-smi.exe", "$env:ProgramFiles\NVIDIA Corporation\NVSMI\nvidia-smi.exe")) { if (Test-Path $p) { return $p } }
+    return $null
+}
+function Get-DriverVersion {
+    $n = Find-NvSmi
+    if (-not $n) { return 0 }
+    try { $v = (& $n --query-gpu=driver_version --format=csv,noheader | Select-Object -First 1).Trim(); return [double]($v -replace ",", ".") } catch { return 0 }
+}
+function Install-NvidiaDriver {
+    Say "Installation du pilote NVIDIA (CUDA) pour Windows 10 64 bits - la fenetre de l'installeur NVIDIA peut s'afficher a l'ecran, acceptez-la"
+    $url = $null
+    foreach ($pf in @(929, 933, 995, 934, 936)) {
+        try {
+            $api = "https://gfwsl.geforce.com/services_toolkit/services/com/nvidia/services/AjaxDriverService.php?func=DriverManualLookup&psid=120&pfid=$pf&osID=57&languageCode=1033&beta=0&isWHQL=0&dltype=-1&dch=1&upCRD=1&qnf=0&sort1=1&numberOfResults=1"
+            $r = Invoke-RestMethod -Uri $api -TimeoutSec 30
+            $u = $r.IDS[0].downloadInfo.DownloadURL
+            if ($u) { $url = $u; break }
+        } catch { }
+    }
+    if (-not $url) {
+        Warn "Impossible de trouver automatiquement le pilote. La page de telechargement NVIDIA va s'ouvrir :"
+        Warn "choisissez GeForce RTX 30 Series > RTX 3080 Ti > Windows 10 64-bit > Studio, telechargez, installez, redemarrez le PC, puis relancez INSTALLER_RYME_AI.bat."
+        Start-Process "https://www.nvidia.com/Download/index.aspx"
+        return $false
+    }
+    $exe = Join-Path $env:TEMP "nvidia-driver-ryme.exe"
+    & curl.exe -L -C - --retry 5 --fail -o $exe $url
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path $exe)) { Warn "Telechargement du pilote echoue."; Start-Process "https://www.nvidia.com/Download/index.aspx"; return $false }
+    Start-Process -FilePath $exe -ArgumentList "-s", "-noreboot", "-noeula" -Wait
+    Remove-Item $exe -ErrorAction SilentlyContinue
+    return $true
 }
 
 # Telecharge un fichier avec reprise automatique (fichier .part tant que ce n'est pas fini). Renvoie $true si le fichier est en place.
@@ -50,12 +91,19 @@ if ($Cpu) {
     if ($ramGb -lt 6) { Warn "Moins de 6 Go de RAM : le petit modele de texte (qwen3:1.7b) sera utilise." }
 } else {
 Say "Verification de la carte graphique"
-if (-not (Get-Command nvidia-smi -ErrorAction SilentlyContinue)) {
-    Fail "Carte NVIDIA introuvable (nvidia-smi absent). Installez le pilote depuis nvidia.com/drivers puis relancez."
+$drv = Get-DriverVersion
+$gpuName = ""; $vram = 0
+if ($drv -gt 0) {
+    $nv = Find-NvSmi
+    $vram = [int](& $nv --query-gpu=memory.total --format=csv,noheader,nounits | Select-Object -First 1)
+    $gpuName = (& $nv --query-gpu=name --format=csv,noheader | Select-Object -First 1)
+    Write-Host ("Carte : " + $gpuName + " - memoire video : " + [math]::Round($vram/1024,1) + " Go - pilote NVIDIA " + $drv)
+} else {
+    $vc = @(Get-CimInstance Win32_VideoController | Where-Object { $_.Name -match "NVIDIA" })
+    if ($vc.Count -eq 0) { Fail "Aucune carte NVIDIA detectee. Cette edition demande une carte NVIDIA (utilisez RYME AI CPU sinon)." }
+    Write-Host ("Carte detectee : " + $vc[0].Name + " - pilote NVIDIA absent ou illisible : il va etre installe.") -ForegroundColor Yellow
+    $vram = 12288
 }
-$vram = [int](& nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits | Select-Object -First 1)
-$gpuName = (& nvidia-smi --query-gpu=name --format=csv,noheader | Select-Object -First 1)
-Write-Host ("Carte : " + $gpuName + " - memoire video : " + [math]::Round($vram/1024,1) + " Go")
 if ($vram -lt 11500) {
     $r = Read-Host "Moins de 12 Go de VRAM : les videos seront tres lentes ou echoueront. Continuer quand meme ? (o/n)"
     if ($r -ne "o") { exit 1 }
@@ -104,10 +152,35 @@ if (-not $ollama) { Winget-Install "Ollama.Ollama" "Ollama (moteur d'IA)"; Refre
 if (-not $ollama) { $ollama = "$env:LOCALAPPDATA\Programs\Ollama\ollama.exe" }
 if (-not (Test-Path $ollama)) { Fail "Ollama introuvable apres installation. Redemarrez le PC et relancez." }
 
+# Pilote NVIDIA (CUDA) : indispensable pour que ComfyUI utilise la carte graphique
+$cuBuild = "nvidia"
+if (-not $Cpu) {
+    $drv = Get-DriverVersion
+    if ($drv -lt $DRIVER_MIN -and -not $SansPilote) {
+        Write-Host ("Pilote NVIDIA actuel : " + $(if ($drv -gt 0) { $drv } else { "absent" }) + " (minimum conseille : " + $DRIVER_MIN + ")") -ForegroundColor Yellow
+        [void](Install-NvidiaDriver)
+        $drv = Get-DriverVersion
+        if ($drv -eq 0) {
+            Write-Host "`nLe pilote vient d'etre installe : REDEMARREZ LE PC, puis relancez INSTALLER_RYME_AI.bat (l'installation reprendra)." -ForegroundColor Yellow
+            Read-Host "Appuyez sur Entree pour fermer"; exit 0
+        }
+    }
+    Write-Host ("Pilote NVIDIA : " + $drv) -ForegroundColor Green
+    if ($drv -lt $DRIVER_MIN) {
+        $cuBuild = "nvidia_cu126"
+        if ($drv -lt $DRIVER_MIN_126) { Warn "Pilote NVIDIA trop ancien pour ComfyUI : mettez-le a jour (nvidia.com/drivers), redemarrez, puis relancez." }
+        else { Warn "Pilote NVIDIA < 580 : on installe la version de ComfyUI compatible (CUDA 12.6)." }
+    }
+}
+# Composants Windows necessaires a PyTorch (sans eux : erreur " DLL load failed ")
+Winget-Install "Microsoft.VCRedist.2015+.x64" "Visual C++ (composants necessaires a l'IA)"
+Winget-Install "Git.Git" "Git (outil pour les extensions ComfyUI)"
+if ($Cuda -and -not $Cpu) { Winget-Install "Nvidia.CUDA" "CUDA Toolkit (facultatif, plusieurs Go)" }
+
 $sevenZip = "C:\Program Files\7-Zip\7z.exe"
 if (-not (Test-Path $sevenZip)) { Winget-Install "7zip.7zip" "7-Zip" }
 if (-not (Test-Path $sevenZip)) { Fail "7-Zip introuvable apres installation." }
-Winget-Install "Gyan.FFmpeg" "FFmpeg (montage video)"
+Winget-Install "Gyan.FFmpeg" "FFmpeg (montage video : assemblage, voix, sous-titres)"
 
 # 4. Environnement Python de RYME
 Say "Preparation de RYME AI"
@@ -133,14 +206,60 @@ $cflag = Join-Path $PSScriptRoot "cpu.flag"
 if ($Cpu) { Set-Content $cflag "cpu" -Encoding ASCII } elseif (Test-Path $cflag) { Remove-Item $cflag }
 
 # 6. ComfyUI (moteur image / video)
-if (-not (Test-Path "$comfy\python_embeded\python.exe")) {
-    Say "Telechargement de ComfyUI (environ 2 Go)"
-    $arc = Join-Path $PSScriptRoot "ComfyUI_windows_portable_nvidia.7z"
-    & curl.exe -L -C - --retry 5 -o $arc "https://github.com/Comfy-Org/ComfyUI/releases/latest/download/ComfyUI_windows_portable_nvidia.7z"
+function Get-ComfyArchive($build, $dest) {
+    Say ("Telechargement de ComfyUI (" + $build + ", environ 2 Go)")
+    $arc = Join-Path $PSScriptRoot ("ComfyUI_windows_portable_" + $build + ".7z")
+    & curl.exe -L -C - --retry 5 --fail -o $arc ("https://github.com/Comfy-Org/ComfyUI/releases/latest/download/ComfyUI_windows_portable_" + $build + ".7z")
     if ($LASTEXITCODE -ne 0) { Fail "Telechargement de ComfyUI echoue. Relancez le script." }
     Say "Extraction de ComfyUI"
-    & $sevenZip x $arc ("-o" + $PSScriptRoot) -y | Out-Null
+    & $sevenZip x $arc ("-o" + $dest) -y | Out-Null
+    if ($LASTEXITCODE -ne 0) { Remove-Item $arc -ErrorAction SilentlyContinue; Fail "Extraction de ComfyUI echouee (archive abimee ou disque plein). Relancez le script." }
     Remove-Item $arc -ErrorAction SilentlyContinue
+}
+$buildFile = Join-Path $PSScriptRoot "comfy_build.txt"
+$haveBuild = if (Test-Path $buildFile) { (Get-Content $buildFile -Raw).Trim() } else { "" }
+if (-not (Test-Path "$comfy\python_embeded\python.exe")) {
+    Get-ComfyArchive $cuBuild $PSScriptRoot
+    Set-Content $buildFile $cuBuild -Encoding ASCII
+} elseif (-not $Cpu -and $haveBuild -ne $cuBuild -and ($haveBuild -ne "" -or $Reparer -or $cuBuild -eq "nvidia_cu126")) {
+    # ComfyUI deja la mais pas la bonne version pour ce pilote : on remplace le moteur Python et le programme, on GARDE les modeles
+    Say "Mise a jour de ComfyUI pour votre pilote (vos modeles sont conserves)"
+    $tmp = Join-Path $PSScriptRoot "_comfy_tmp"
+    if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
+    New-Item -ItemType Directory $tmp | Out-Null
+    Get-ComfyArchive $cuBuild $tmp
+    $new = Join-Path $tmp "ComfyUI_windows_portable"
+    if (Test-Path "$new\python_embeded\python.exe") {
+        Remove-Item "$comfy\python_embeded" -Recurse -Force
+        Move-Item "$new\python_embeded" "$comfy\python_embeded"
+        & robocopy "$new\ComfyUI" "$comfy\ComfyUI" /E /XD models user output input custom_nodes /NFL /NDL /NJH /NJS /NP | Out-Null
+        Set-Content $buildFile $cuBuild -Encoding ASCII
+    } else { Warn "Archive ComfyUI inattendue : conservation de l'ancienne version." }
+    Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
+} elseif ($Reparer) {
+    Say "Mise a jour de ComfyUI"
+    $upd = Join-Path $comfy "update\update.py"
+    if (Test-Path $upd) {
+        Push-Location $comfy
+        $ErrorActionPreference = "Continue"
+        & .\python_embeded\python.exe -s -m pip install --upgrade pip *> $null
+        & .\python_embeded\python.exe .\update\update.py .\ComfyUI\
+        & .\python_embeded\python.exe -s -m pip install -r .\ComfyUI\requirements.txt *> $null
+        $ErrorActionPreference = "Stop"
+        Pop-Location
+    } else { Warn "Outil de mise a jour introuvable : ComfyUI conserve tel quel." }
+}
+$sf = Join-Path $PSScriptRoot "logs"; New-Item -ItemType Directory -Force $sf | Out-Null
+
+# Reparation : un modele plus petit que prevu est un telechargement incomplet -> on le retelecharge
+if ($Reparer) {
+    foreach ($f in $todo) {
+        $path = Join-Path $models $f.dest
+        if ((Test-Path $path) -and ((Get-Item $path).Length / 1GB) -lt ($f.gb * 0.85)) {
+            Warn ("Fichier incomplet supprime : " + $f.dest)
+            Remove-Item $path -Force
+        }
+    }
 }
 
 # 7. Modeles d'images et de videos (reprise automatique)
@@ -157,6 +276,10 @@ $lnk = $ws.CreateShortcut((Join-Path ([Environment]::GetFolderPath("Desktop")) "
 $lnk.TargetPath = Join-Path $PSScriptRoot "LANCER_RYME_AI.bat"
 $lnk.WorkingDirectory = $PSScriptRoot
 $lnk.Save()
+$lnk2 = $ws.CreateShortcut((Join-Path ([Environment]::GetFolderPath("Desktop")) "RYME AI - Diagnostic.lnk"))
+$lnk2.TargetPath = Join-Path $PSScriptRoot "DIAGNOSTIC.bat"
+$lnk2.WorkingDirectory = $PSScriptRoot
+$lnk2.Save()
 
 if ($failed.Count -gt 0) {
     Write-Host "`nINSTALLATION INCOMPLETE : ces fichiers n'ont pas pu etre telecharges :" -ForegroundColor Yellow

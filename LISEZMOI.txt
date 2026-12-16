@@ -24,7 +24,10 @@ UTILISATION
 - "Assistant (discussion)" : demandez en francais "genere une image de ..." ou "fais une video de ...".
 
 EN CAS DE PROBLEME
-- Bandeau "ComfyUI ne repond pas" : fermez tout, relancez RYME AI, attendez 2 minutes.
+- Bandeau "ComfyUI ne repond pas" : attendez 2 minutes (premier demarrage), sinon fermez tout et relancez RYME AI.
+- ComfyUI ne cree pas d'image : cliquez sur "Tester ComfyUI" dans l'Atelier, ou double-cliquez sur DIAGNOSTIC.bat. Il affiche la cause (pilote NVIDIA, Visual C++, modele manquant...).
+- Pour tout reparer d'un coup (pilote NVIDIA/CUDA, Visual C++, ComfyUI mis a jour, modeles incomplets) : double-cliquez sur INSTALLER_REPARER.bat, puis redemarrez le PC.
+- Le journal de ComfyUI est dans le dossier logs\comfyui.log.
 - Bandeau "Modeles manquants" : relancez INSTALLER_RYME_AI.bat.
 - "Memoire de la carte insuffisante" : reduisez la duree ou le format de la video.
 - INSTALLER_RYME_AI.bat -Verifier : liste les fichiers manquants.

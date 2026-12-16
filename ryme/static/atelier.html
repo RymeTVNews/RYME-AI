@@ -48,6 +48,7 @@ textarea{min-height:92px;resize:vertical}
 </header>
 <div id="banner"></div>
 <div id="banner2" style="margin:0 20px"></div>
+<div id="diag" style="margin:8px 20px 0;font-size:14px"><button id="diagbtn">Tester ComfyUI</button> <span id="diagout"></span></div>
 <main>
   <section id="view"></section>
   <aside><div class="card"><h2>Créations en cours</h2><div id="jobs"></div></div></aside>
@@ -136,10 +137,18 @@ let wasActive=false;
 async function refreshJobs(){try{const d=await api("/api/media/jobs");JOBS=d.items;drawJobs();const act=JOBS.some(j=>j.status==="en_cours"||j.status==="en_attente");
  if(wasActive&&!act&&tab==="biblio")show("biblio");wasActive=act}catch(e){}}
 async function refreshLib(){try{LIB=(await api("/api/media/library")).items}catch(e){}}
+async function runDiag(){const o=$("#diagout");o.textContent="Vérification…";
+ try{const r=await api("/api/media/diagnostic");const bad=r.checks.filter(c=>!c.ok);
+  o.replaceChildren(h("b",{},bad.length?"Problème détecté :":"Tout est en place."),...r.checks.map(c=>h("div",{style:"margin-top:4px"},(c.ok?"✔ ":"✘ ")+c.name+(c.detail?" — "+c.detail:""))));
+  if(r.log_hint)o.append(h("div",{style:"margin-top:6px"},"Cause probable : "+r.log_hint));
+  if(!bad.length){const b=h("button",{style:"margin-top:8px",onclick:async()=>{b.disabled=true;b.textContent="Création d'une image de test…";
+    try{const t=await api("/api/media/test",{});b.replaceChildren(document.createTextNode((t.ok?"✔ ":"✘ ")+t.message+(t.seconds?" ("+t.seconds+" s)":"")))}catch(e){b.textContent="Échec : "+e.message}}},"Créer une image de test");o.append(h("div",{},b))}
+  else if(r.log_tail)o.append(h("pre",{style:"white-space:pre-wrap;font-size:12px;max-height:160px;overflow:auto"},r.log_tail))
+ }catch(e){o.textContent="Diagnostic impossible : "+e.message}}
 async function refreshStatus(){try{ST=await api("/api/media/status")}catch(e){return}
  $("#gpu").textContent=ST.cpu?"Mode processeur (sans carte graphique) · vidéo : images animées":ST.vram_gb?`Carte graphique : ${ST.vram_gb} Go · vidéo : ${ST.video_mode==="pro"?"IA Pro":ST.video_mode==="standard"?"IA standard":"images animées"}`:"Carte graphique non détectée";
  const b=$("#banner");b.replaceChildren();const add=(m,bad)=>b.append(h("div",{class:bad?"bad":""},m));
- if(!ST.comfy)add("Le moteur de création (ComfyUI) ne répond pas. Fermez RYME AI et relancez-le avec LANCER_RYME_AI.bat (attendez 1 à 2 minutes au premier démarrage).",1);
+ if(!ST.comfy)add("Le moteur de création (ComfyUI) ne répond pas. Attendez 1 à 2 minutes au premier démarrage ; sinon fermez RYME AI et relancez-le avec LANCER_RYME_AI.bat.",1);
  const R=ST.ready||{};if(!R.image)add("Modèles d'images manquants. Relancez INSTALLER_RYME_AI.bat (ou INSTALLER_RYME_AI_COMPACT.bat) pour les télécharger (reprise automatique si interrompu).");
  else if(ST.cpu)add("Mode processeur : une image prend de 1 à 5 minutes selon l'ordinateur (format 512 pixels, Stable Diffusion 1.5). Les vidéos et les films sont des images animées (zoom, panoramique) avec voix et sous-titres. La retouche refait l'image d'après votre photo : la ressemblance n'est que partielle.");
  else if(ST.video_mode==="images")add("Édition Compact : les vidéos et les plans des films sont des images créées par l'IA puis animées (zoom, panoramique), avec voix et sous-titres. La génération vidéo par IA demande l'édition complète.");
@@ -147,7 +156,7 @@ async function refreshStatus(){try{ST=await api("/api/media/status")}catch(e){re
  if(!ST.ffmpeg)add("ffmpeg est introuvable : le montage de films ne fonctionnera pas (INSTALLER_RYME_AI.bat l'installe).");
  }
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeLb()});
-show("image");refreshStatus();refreshLib();refreshJobs();
+$("#diagbtn").addEventListener("click",runDiag);show("image");refreshStatus();refreshLib();refreshJobs();
 setInterval(refreshJobs,2000);setInterval(refreshStatus,15000);
 </script>
 </body>
