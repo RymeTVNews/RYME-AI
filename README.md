@@ -1,101 +1,114 @@
-# RYME AI — édition carte graphique
+# 🍌 RYME AI — Version complète (carte graphique)
 
-**RYME AI** est une IA 100 % locale pour Windows, conçue pour **créer et monter des images et des vidéos à partir de texte**, sur votre propre carte graphique NVIDIA. Rien n'est envoyé sur internet pour créer (seule la recherche web de l'assistant utilise le réseau).
+Version complète de **RYME AI** avec **génération vidéo par IA** (AnimateDiff /
+Stable Diffusion) optimisée pour la **carte graphique NVIDIA** (CUDA).
 
-## Ce que fait RYME AI
+## 🖥 Configuration cible
 
-| Fonction | Modèle (open source) | Détail |
-|---|---|---|
-| Texte → image | Z-Image-Turbo | rapide (8 étapes), formats 1:1, 16:9, 9:16…, jusqu'à 4 images d'un coup |
-| Retouche d'image | Flux.2 Klein 4B | « mets un ciel de coucher de soleil », « enlève le chapeau » |
-| Agrandissement x2 | RealESRGAN x4 | plus net qu'un simple zoom |
-| Texte → vidéo / image → vidéo | Wan 2.2 5B (standard) · Wan 2.2 14B + LoRA 4 étapes (Pro, GPU ≥ 20 Go) | 2 à 10 s, format paysage ou portrait |
-| **Film complet** | Les modèles ci-dessus + Ollama + ffmpeg | scénario écrit par l'IA → image puis vidéo de chaque plan → **voix off**, **sous-titres**, **fondus enchaînés** → un seul MP4 |
-| Assistant | qwen3:14b (Ollama) | discussion en français, recherche web, agent de fichiers/code (comme Claude Code), et il lance lui-même les créations |
+- **Carte graphique** : NVIDIA RTX 3080 Ti 12 Go (ou équivalent)
+- **OS** : Windows 10 64 bits
+- **RAM** : 16 Go recommandés
+- **Connexion internet** : pour le téléchargement des modèles au 1er lancement (~1-2 Go)
 
-Autres points : file d'attente (une création à la fois sur la carte, annulation possible), bibliothèque avec téléchargement, descriptions enrichies automatiquement par l'IA, mémoire de la carte libérée entre le texte et l'image, repli automatique NVENC → CPU pour l'encodage.
+## 📦 Contenu du package
 
-## Configuration
+| Fichier | Rôle |
+|---------|------|
+| `setup_gpu.bat` | **Installe/vérifie le pilote NVIDIA + CUDA** (GPU) |
+| `install.bat` | **Installateur principal** — Python + PyTorch + AnimateDiff + lancement |
+| `start.bat` | **Lanceur** — diagnostic + auto-réparation + relance RYME AI + navigateur |
+| `fix_cuda.bat` | **Installe PyTorch avec CUDA** (si PyTorch tourne sur le processeur au lieu de la carte) |
+| `check_env.py` | **Vérification de l'environnement** (dépendances, GPU) |
+| `create_shortcut.bat` | **Crée l'icône de bureau « RYME AI »** |
+| `ryme_ai/` | Code source complet |
+| `requirements.txt` | Dépendances (torch, diffusers, etc.) |
 
-* Windows 10/11, carte **NVIDIA 12 Go de VRAM minimum** (RTX 3080 Ti, 4070, 4080, 4090, 5080, 5090…). Qualité vidéo **Pro** automatique à partir de 20 Go.
-* 32 Go de RAM recommandés, **70 Go d'espace disque libre** (standard) ou **135 Go** (avec le pack Pro), SSD conseillé.
-* Une connexion internet pour l'installation (téléchargements : environ 50 Go, +62 Go pour le pack Pro).
+## 🚀 Installation (RTX 3080 Ti, Windows 10 64 bits)
 
-## Édition Compact (30 Go maximum)
+### Étape 1 — Configurer le GPU / CUDA
+1. **Décompressez** le zip dans un dossier (ex: `C:\RYME AI`).
+2. **Double-cliquez** sur **`setup_gpu.bat`**
+   - Le script vérifie votre GPU via `nvidia-smi`.
+   - Si le pilote NVIDIA est absent ou ancien, il l'installe via `winget`.
+   - Si l'installation automatique échoue, il vous donne le lien direct pour
+     télécharger le pilote **Game Ready Driver** pour RTX 3080 Ti.
+   - À la fin, il affiche : `GPU: NVIDIA GeForce RTX 3080 Ti · VRAM: 12288 MiB · Driver: X.XX`
 
-Pour un disque limité : `INSTALLER_RYME_AI_COMPACT.bat` (ou `install.ps1 -Compact`). Estimation de la place occupée une fois installé : **environ 25 Go** (ComfyUI ≈ 7 Go, Ollama et ses bibliothèques ≈ 4 Go, modèle de texte qwen3:4b ≈ 2,5 Go, modèles d'images ≈ 10 Go, plus ffmpeg et Python). Pendant l'extraction de ComfyUI il faut 3 Go de plus, temporairement.
+> 💡 **À savoir sur CUDA** : sur Windows, vous **n'avez pas besoin d'installer
+> le CUDA Toolkit** séparément. Le **pilote NVIDIA** fournit le composant
+> « CUDA driver », et le package **PyTorch** (installé par `install.bat`)
+> intègre le runtime CUDA. `torch.cuda.is_available()` renvoie donc `True`
+> dès que le pilote est installé et PyTorch est installé.
 
-| | Complet | Compact |
-|---|---|---|
-| Images | Z-Image-Turbo (8 étapes) | Flux.2 Klein 4B distillé (4 étapes) |
-| Retouche, agrandissement ×2 | oui | oui |
-| Vidéo | générée par IA (Wan 2.2) | **image créée par l'IA puis animée** (zoom, panoramique) |
-| Film (scénario, voix, sous-titres, fondus) | oui | oui, avec des images animées |
-| Assistant | qwen3:14b | qwen3:4b |
+### Étape 2 — Installer RYME AI
+3. **Double-cliquez** sur **`install.bat`**
+   - Le script lance automatiquement `setup_gpu.bat` (étape GPU déjà faite si besoin).
+   - Installe Python (via winget si absent).
+   - Crée le venv.
+   - Installe **PyTorch + diffusers** (~2-4 Go, 10-20 min). Ne fermez pas la fenêtre.
+   - Vérifie la disponibilité CUDA.
+   - Lance RYME AI.
+4. Ouvrez votre navigateur sur : **http://127.0.0.1:7860**
 
-En une ligne : `$env:RYME_COMPACT = "1"` puis la commande `irm … | iex` de la section Installation.
+> ⚠️ Le **1er lancement télécharge les modèles** (Stable Diffusion + Motion Adapter, ~1-2 Go).
 
-La vidéo par IA (Wan 2.2) ne tient pas en 30 Go avec les images : le modèle vidéo et son encodeur de texte pèsent à eux seuls plus de 15 Go.
+## 🔧 Créer le raccourci de bureau
 
-## Édition Processeur (sans carte graphique)
+Après installation, **double-cliquez** sur **`create_shortcut.bat`** :
+une icône **« RYME AI »** apparaît sur le bureau. Un simple double-clic ouvre
+RYME AI **et le navigateur automatiquement**.
 
-`INSTALLER_RYME_AI_CPU.bat` (ou `install.ps1 -Cpu`) : pour un PC **sans carte NVIDIA**. Tout est calculé par le processeur et la mémoire vive ; environ **17 Go** sur le disque.
+## ✨ Fonctionnalités
 
-* Images : Stable Diffusion 1.5 + LCM-LoRA (4 à 6 étapes, format 512 px), retouche par « refonte » de l'image d'origine (ressemblance partielle), agrandissement ×2.
-* Vidéos et films : images animées (zoom, panoramique) avec voix off, sous-titres et fondus. Pas de génération vidéo par IA.
-* Assistant : qwen3:4b (qwen3:1.7b si moins de 6 Go de RAM).
-* **Mémoire virtuelle** : un fichier d'échange alloué sur un disque (par exemple D:) évite les plantages « mémoire insuffisante », mais ce n'est **pas** de la RAM : il est lu à la vitesse du disque, beaucoup plus lente. Il ne remplace pas une carte graphique ; un SSD est fortement conseillé. Les modèles de cette édition sont choisis assez petits (≈ 2 Go) pour tenir dans la RAM.
+- 🎬 **Génération de vidéos par texte** (AnimateDiff) — GPU CUDA
+- 🖼 **Génération d'images** (Stable Diffusion)
+- 📖 **Histoires multi-clips** + transitions avancées
+- 🎵 Musique + 🔊 Bruitages + mixeur audio
+- 🎙️ **Synthèse vocale / narration**
+- 🎯 17 styles Nano Banana · 8 préréglages
+- 📄 Storyboard PDF · 🚀 Publication sociale · ⏱️ Planificateur
+- 💬 Conversation locale via Ollama (optionnel)
 
-## Installation
+## ✅ Corrections de cette version
 
-**Méthode 1 (la plus simple)** — dans PowerShell :
+- **PyTorch CUDA** : `install.bat` installe PyTorch depuis l'index CUDA 12.6 de PyTorch (le PyTorch de PyPI sur Windows est la version sans CUDA, donc sans carte graphique). `start.bat` le détecte et répare tout seul (`fix_cuda.bat`).
+- **Pilote NVIDIA** : `setup_gpu.bat` télécharge directement le pilote Studio Windows 10 64 bits depuis NVIDIA (puis winget, puis page manuelle en dernier recours). Redémarrez le PC après l'installation du pilote.
+- **Vidéo** : lecture de la sortie AnimateDiff compatible avec toutes les versions de `diffusers` (images PIL, rappel de progression), modèles fp16 (téléchargement plus léger).
+- **Musique** : correction d'un plantage de la musique de fond sur les clips courts.
+- Tests automatiques : `python tests/test_banana.py` et `python tests/ui_banana.py`.
 
-```powershell
-irm https://raw.githubusercontent.com/RymeTVNews/RYME-AI/main/install-online.ps1 | iex
-```
+## 🔧 Dépannage — « RYME AI ne se lance plus »
 
-**Méthode 2** — téléchargez le dépôt en ZIP, décompressez-le, double-cliquez sur `INSTALLER_RYME_AI.bat`.
+1. **Lancez `start.bat`** — il vérifie l'environnement **et répare automatiquement**
+   les dépendances manquantes avant de démarrer.
+2. Si le problème persiste, ouvrez une fenêtre de commande dans le dossier RYME AI et
+   tapez :
+   ```
+   .venv\Scripts\python.exe check_env.py
+   ```
+   - Cela affiche l'état de **chaque dépendance** (OK / MANQUANT) et le statut GPU.
+   - Si des éléments **requis** sont manquants, relancez `install.bat`.
+3. **Port déjà utilisé** : si le port 7860 est occupé (autre instance en cours),
+   `start.bat` vous le signale. Fermez l'autre instance ou utilisez un autre port :
+   ```
+   set RYME_PORT=7861
+   ```
+4. **Erreur au démarrage du serveur** : le message d'erreur exact est maintenant
+   affiché dans la fenêtre — lisez-le et suivez les suggestions.
 
-L'installateur vérifie la carte et l'espace disque, installe Python, Ollama, 7-Zip, ffmpeg, ComfyUI, puis télécharge les modèles. **Si le téléchargement s'interrompt, relancez simplement l'installateur : il reprend où il s'est arrêté.** `INSTALLER_RYME_AI.bat -Verifier` liste ce qui manque ; `-Pro` / `-SansPro` forcent ou évitent le pack Pro.
+## 🎮 GPU et mémoire (RTX 3080 Ti 12 Go)
 
-## Pilote NVIDIA, CUDA et outils (Windows 10 64 bits)
+- Le moteur **détecte automatiquement** la carte CUDA à l'ouverture.
+- **CPU offload activé** : les poids restent sur le disque et sont chargés
+  au fur et à mesure sur le GPU — idéal pour économiser la VRAM.
+- La RTX 3080 Ti (12 Go VRAM) permet de générer des vidéos **512×768, 16 frames,
+  20 étapes** sans problème.
+- En cas de **dépassement de mémoire**, réduisez les **frames**, **étapes**
+  ou **résolution** dans l'interface.
+- L'écran d'accueil affiche le statut du GPU : `CUDA · NVIDIA GeForce RTX 3080 Ti · 11.9 Go VRAM`.
 
-L'installeur vérifie le pilote NVIDIA (CUDA est inclus dans le pilote ; ComfyUI embarque son propre moteur CUDA) :
-- pilote 580 ou plus : ComfyUI standard (CUDA 13) ;
-- pilote plus ancien : l'installeur tente d'installer le pilote Studio Windows 10 64 bits (téléchargé depuis NVIDIA), puis redémarrage du PC si demandé ; à défaut il installe la version ComfyUI CUDA 12.6, compatible avec les pilotes 528 et plus.
-- Il installe aussi Visual C++ (indispensable à PyTorch), Git, 7-Zip, FFmpeg et, avec `-Cuda`, le CUDA Toolkit (facultatif).
-- `INSTALLER_REPARER.bat` : met ComfyUI à jour, remplace le moteur si le pilote ne convient pas (les modèles sont conservés), retélécharge les modèles incomplets.
-- `DIAGNOSTIC.bat` et le bouton « Tester ComfyUI » de l'Atelier : indiquent la cause d'un échec. Journal : `logs\comfyui.log`.
+## 📁 Dossiers créés
 
-## Utilisation
-
-Double-cliquez sur le raccourci **RYME AI** du bureau (ou `LANCER_RYME_AI.bat`). Deux fenêtres noires s'ouvrent (à laisser ouvertes), puis la page s'affiche : <http://127.0.0.1:8000>. Le premier démarrage de ComfyUI prend 1 à 2 minutes.
-
-* **Atelier** (page d'accueil) : onglets Image, Vidéo, Film, Retouche, Bibliothèque ; les créations en cours s'affichent à droite.
-* **Assistant (discussion)** : dites simplement « génère une image d'un renard dans la neige » ou « fais une vidéo d'une fusée » : la création part dans l'Atelier. Ajoutez « en 2D » pour le Studio 2D vectoriel (dessins SVG et animations avec voix).
-
-Durées indicatives (RTX 3080 Ti 12 Go, à titre d'ordre de grandeur, non mesurées ici) : image quelques secondes à une minute ; vidéo de 5 s plusieurs minutes ; film de 4 plans de 5 s : de l'ordre d'une heure.
-
-## Voix clonée (narration avec une voix précise, facultatif)
-
-1. Double-cliquez sur `INSTALLER_VOIX.bat` (environ 5 Go ; demande d'accepter la licence **non commerciale** de XTTS-v2).
-2. Déposez un enregistrement de 10 à 30 secondes (une seule voix, sans musique, avec l'accord de la personne) dans `voix\references`.
-3. `NARRER_FILM.bat` crée `voix\narration_film.wav` à partir de `voix\texte_film.txt`. Dans l'Atelier (onglet Film), la voix clonée apparaît aussi dans la liste des voix.
-
-Le clone reprend surtout le timbre de la voix de référence ; l'accent est repris en partie seulement et dépend de la qualité de l'enregistrement.
-
-## Pour les développeurs
-
-```
-ryme/media/    models.json (catalogue + URL), workflows.py (graphes ComfyUI), comfy_client.py, jobs.py, pipeline.py,
-               storyboard.py, enhance.py, montage.py (ffmpeg), service.py (API)
-ryme/static/   atelier.html (interface), index.html (assistant)
-tests/         validation des workflows, moteur avec faux ComfyUI, interface Playwright, régression
-legacy-v1/     ancienne version (interface Tk, exe/msi) conservée telle quelle
-```
-
-Tests : `python tests/test_workflows.py`, `python tests/test_media.py`, `python tests/ui_atelier.py` (Playwright).
-
-## Licences des modèles
-
-Z-Image-Turbo, Wan 2.2 et Flux.2 Klein 4B sont publiés sous licence Apache 2.0 ; RealESRGAN sous BSD-3 ; qwen3 sous Apache 2.0. Vérifiez les conditions sur leurs pages Hugging Face avant tout usage commercial.
+- `.venv\` — environnement Python
+- `data\models\` — modèles ML téléchargés (cache HF)
+- `data\outputs\` — vidéos générées

@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RYME AI · Nano Banana Studio</title>
+<style>
+  :root{
+    --banane:#FFD23F; --banane2:#FFB627; --rose:#FF5CAA; --violet:#7C5CFF;
+    --bleu:#22D3EE; --ink:#2a1c4d; --muted:#6b5b8f;
+    --card:rgba(255,255,255,.92); --card-border:rgba(124,92,255,.25);
+    --shadow:0 18px 40px rgba(124,92,255,.28);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    color:var(--ink);min-height:100vh;overflow-x:hidden;
+    background:
+      radial-gradient(1200px 600px at 10% -10%, rgba(124,92,255,.35), transparent 60%),
+      radial-gradient(900px 500px at 110% 10%, rgba(34,211,238,.25), transparent 55%),
+      radial-gradient(700px 500px at 50% 120%, rgba(255,92,170,.22), transparent 60%),
+      linear-gradient(135deg,#1a1140 0%,#2b1b5e 45%,#3a1f6e 100%);
+    background-attachment:fixed;
+  }
+  .float{position:fixed;font-size:34px;opacity:.18;pointer-events:none;z-index:0;
+    animation:floaty 9s ease-in-out infinite}
+  @keyframes floaty{0%,100%{transform:translateY(0) rotate(-12deg)}50%{transform:translateY(-26px) rotate(14deg)}}
+
+  header{position:relative;z-index:2;display:flex;align-items:center;gap:14px;
+    padding:16px 26px;background:rgba(255,255,255,.07);backdrop-filter:blur(10px);
+    border-bottom:1px solid rgba(255,255,255,.14)}
+  .mascotte{font-size:38px;animation:bounce 2.4s ease-in-out infinite;filter:drop-shadow(0 6px 12px rgba(0,0,0,.4))}
+  @keyframes bounce{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-10px) rotate(6deg)}}
+  header h1{font-size:22px;letter-spacing:.5px;
+    background:linear-gradient(90deg,var(--banane),var(--rose),var(--bleu));
+    -webkit-background-clip:text;background-clip:text;color:transparent;font-weight:800}
+  header .slogan{color:#d9cdf5;font-size:13px}
+  header .ver{margin-left:auto;color:#c9b8f0;font-size:12px;background:rgba(255,255,255,.1);
+    padding:4px 10px;border-radius:20px}
+
+  #status{position:relative;z-index:2;padding:10px 26px;color:#e9defb;font-size:12.5px}
+  #status b{color:var(--banane)}
+
+  main{position:relative;z-index:2;display:flex;flex-direction:column;gap:18px;
+    padding:18px 26px 26px;max-width:1280px;margin:0 auto}
+  .card{background:var(--card);border:1px solid var(--card-border);border-radius:22px;
+    box-shadow:var(--shadow);padding:16px;display:flex;flex-direction:column;gap:12px;
+    backdrop-filter:blur(6px);animation:pop .5s ease both}
+  @keyframes pop{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+  .card h2{font-size:15px;display:flex;align-items:center;gap:8px;color:var(--violet)}
+  .card h2 .ic{font-size:20px}
+  .grid2{display:grid;grid-template-columns:1fr 1.15fr;gap:18px}
+
+  textarea,input,select{width:100%;background:#f6f3ff;border:2px solid #e4dbf7;color:var(--ink);
+    border-radius:14px;padding:12px 14px;font-size:14px;font-family:inherit;resize:vertical;transition:.2s}
+  textarea:focus,input:focus,select:focus{outline:none;border-color:var(--violet);
+    box-shadow:0 0 0 4px rgba(124,92,255,.15);background:#fff}
+  input[type=range]{-webkit-appearance:none;appearance:none;height:6px;border-radius:4px;
+    background:linear-gradient(90deg,var(--banane),var(--rose));padding:0;border:0}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;
+    background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.3);cursor:pointer}
+  input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:0;cursor:pointer}
+  button{border:0;border-radius:14px;padding:12px 16px;font-size:14px;font-weight:700;cursor:pointer;
+    transition:transform .12s,filter .2s;color:#3a2050}
+  button:active{transform:scale(.96)}
+  button:hover{filter:brightness(1.06)}
+  button:disabled{opacity:.55;cursor:not-allowed}
+  .btn-banane{background:linear-gradient(135deg,var(--banane),var(--banane2));box-shadow:0 8px 18px rgba(255,182,39,.45)}
+  .btn-violet{background:linear-gradient(135deg,var(--violet),var(--rose));color:#fff;box-shadow:0 8px 18px rgba(124,92,255,.4)}
+  .btn-ghost{background:#efe7ff;border:2px solid #e4dbf7}
+
+  .row{display:flex;gap:8px;align-items:center}
+  .msgs{display:flex;flex-direction:column;gap:8px;min-height:200px;max-height:300px;overflow:auto;padding:2px}
+  .msg{padding:11px 14px;border-radius:16px;font-size:14px;line-height:1.5;white-space:pre-wrap;animation:pop .35s ease both}
+  .msg.user{background:linear-gradient(135deg,var(--violet),var(--rose));color:#fff;align-self:flex-end;max-width:82%}
+  .msg.ai{background:#f3eefe;color:var(--ink);align-self:flex-start;max-width:92%;border:1px solid #e4dbf7}
+  .msg.err{background:#ffe9ec;color:#c0213f;align-self:flex-start;border:1px solid #ffc6cf}
+
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{display:inline-flex;align-items:center;gap:6px;background:#f6f3ff;border:2px solid #e4dbf7;
+    border-radius:30px;padding:8px 13px;font-size:13px;font-weight:600;cursor:pointer;transition:.18s;color:var(--ink)}
+  .chip:hover{transform:translateY(-2px);border-color:var(--violet)}
+  .chip.active{background:linear-gradient(135deg,var(--banane),var(--banane2));border-color:var(--banane2);
+    box-shadow:0 6px 14px rgba(255,182,39,.5);color:#3a2050}
+
+  .pb{height:8px;background:#efe7ff;border-radius:6px;overflow:hidden;margin-top:4px}
+  .pb>span{display:block;height:100%;width:0;
+    background:linear-gradient(90deg,var(--banane),var(--rose),var(--bleu));transition:width .25s}
+
+  .video-out{text-align:center}
+  .video-out video{max-width:100%;border-radius:16px;border:2px solid #e4dbf7;margin-top:10px;box-shadow:var(--shadow)}
+  .badge{font-size:11px;padding:4px 10px;border-radius:20px;background:#f3eefe;border:1px solid #e4dbf7;color:var(--muted)}
+  .style-tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#3a2050;
+    background:linear-gradient(135deg,var(--banane),var(--banane2));padding:6px 12px;border-radius:20px}
+
+  /* storyboard */
+  .storyboard{display:flex;gap:10px;overflow-x:auto;padding:4px 2px;margin-top:6px}
+  .scene{flex:0 0 auto;width:150px;background:#f6f3ff;border:2px solid #e4dbf7;border-radius:14px;
+    padding:10px;text-align:center;animation:pop .4s ease both}
+  .scene .num{font-size:11px;font-weight:800;color:var(--violet)}
+  .scene .t{font-size:12.5px;font-weight:700;margin:4px 0;color:var(--ink)}
+  .scene .d{font-size:11px;color:var(--muted);line-height:1.3}
+  .scene img{width:100%;border-radius:8px;margin-bottom:6px;display:block;background:#eee}
+  @media (max-width:860px){.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="float" style="top:18%;left:6%;animation-delay:0s">🍌</div>
+<div class="float" style="top:60%;left:4%;animation-delay:1.5s">🍌</div>
+<div class="float" style="top:22%;right:8%;animation-delay:.8s;font-size:26px">🍌</div>
+<div class="float" style="top:70%;right:5%;animation-delay:2.2s;font-size:30px">🍌</div>
+
+<header>
+  <span class="mascotte">🍌</span>
+  <h1>RYME AI · Nano Banana Studio</h1>
+  <span class="slogan">Assistant IA local · vidéo par texte · histoires en plusieurs clips</span>
+  <span class="ver" id="ver">v1.0</span>
+</header>
+
+<div id="status">État du système : chargement…</div>
+
+<main>
+  <!-- ============ STORY STUDIO ============ -->
+  <div class="card">
+    <h2><span class="ic">📖</span> Studio d'histoires — séquence en plusieurs clips</h2>
+    <div>
+      <div style="font-size:12.5px;font-weight:700;color:var(--violet);margin-bottom:6px">🌟 Préréglages d'histoires</div>
+      <div class="chips" id="presetChips"></div>
+    </div>
+    <div class="row">
+      <textarea id="storyTopic" rows="2" placeholder="Décrivez l'histoire que vous voulez voir en vidéo : « l'histoire d'une fusée qui part vers une étoile, du lancement à l'arrivée »"></textarea>
+      <select id="storyScenes" style="width:130px">
+        <option value="2">2 scènes</option>
+        <option value="3" selected>3 scènes</option>
+        <option value="4">4 scènes</option>
+        <option value="5">5 scènes</option>
+      </select>
+    </div>
+    <div class="row" style="flex-wrap:wrap;gap:6px">
+      <span class="badge">Style</span>
+      <select id="storyStyle" style="width:190px"><option value="">— aucun —</option></select>
+      <span id="storyStyleTag" style="display:none"></span>
+    </div>
+    <div class="row" style="flex-wrap:wrap;gap:6px">
+      <span class="badge">Transition</span>
+      <select id="storyTransition" style="width:180px">
+        <option value="crossfade">Fondu enchaîné</option>
+        <option value="fadeblack">Fondu au noir</option>
+        <option value="fadewhite">Fondu au blanc</option>
+        <option value="titlecard">Carte de titre</option>
+      </select>
+      <span class="badge">Musique</span>
+      <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600">
+        <input type="checkbox" id="storyMusic" style="width:auto" onchange="$('storyMood').disabled=!this.checked"> son de fond
+      </label>
+      <select id="storyMood" style="width:130px" disabled>
+        <option value="ambient">Ambiant</option>
+        <option value="uplifting">Joyeux</option>
+        <option value="epic">Épique</option>
+        <option value="calme">Calme</option>
+      </select>
+    </div>
+    <div class="row" style="flex-wrap:wrap;gap:6px">
+      <span class="badge">Bruitages</span>
+      <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600">
+        <input type="checkbox" id="storySfx" style="width:auto"> effets synchronisés
+      </label>
+      <span class="badge">Vol. musique</span>
+      <input type="range" id="musicVol" min="0" max="100" value="50" oninput="$('musicVolLabel').textContent=$(this).value">
+      <span class="badge" id="musicVolLabel">50</span>
+      <span class="badge">Vol. bruitages</span>
+      <input type="range" id="sfxVol" min="0" max="100" value="90" oninput="$('sfxVolLabel').textContent=$(this).value">
+      <span class="badge" id="sfxVolLabel">90</span>
+    </div>
+    <div class="row" style="flex-wrap:wrap;gap:6px">
+      <span class="badge">🎙️ Narration</span>
+      <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600">
+        <input type="checkbox" id="storyNarration" style="width:auto" onchange="$('narrationOpts').style.display=this.checked?'flex':'none'"> voix off
+      </label>
+      <span id="narrationOpts" style="display:none;align-items:center;gap:6px;flex-wrap:wrap">
+        <span class="badge">Voix</span>
+        <select id="narrationVoice" style="width:90px">
+          <option value="fr">Français</option>
+          <option value="en">Anglais</option>
+          <option value="es">Espagnol</option>
+          <option value="de">Allemand</option>
+          <option value="it">Italien</option>
+        </select>
+        <span class="badge">Débit</span>
+        <input type="range" id="narrationRate" min="80" max="250" value="160" oninput="$('narrationRateLabel').textContent=$(this).value">
+        <span class="badge" id="narrationRateLabel">160</span>
+        <span class="badge">Vol. voix</span>
+        <input type="range" id="narrationVol" min="0" max="100" value="100" oninput="$('narrationVolLabel').textContent=$(this).value">
+        <span class="badge" id="narrationVolLabel">100</span>
+      </span>
+    </div>
+    <div class="row" style="flex-wrap:wrap;gap:6px">
+      <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600">
+        <input type="checkbox" id="storyPdf" style="width:auto"> 📄 Export storyboard PDF
+      </label>
+      <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600">
+        <input type="checkbox" id="storyPublish" style="width:auto"> 🚀 Publier automatiquement
+      </label>
+      <button class="btn-ghost" style="padding:8px 12px;font-size:12.5px" onclick="openPublishers()">⚙️ Paramètres publication</button>
+      <span id="pubCount" class="badge"></span>
+    </div>
+    <div class="pb"><span id="storyPb"></span></div>
+    <div class="row">
+      <button class="btn-violet" id="storyBtn" onclick="genStory()">📖 Générer l'histoire (N clips)</button>
+      <button class="btn-ghost" onclick="clearStory()">Effacer</button>
+    </div>
+    <div class="video-out" id="storyOut"></div>
+    <div>
+      <div style="font-size:12.5px;font-weight:700;color:var(--violet);margin-top:4px">🎞️ Storyboard</div>
+      <div class="storyboard" id="storyboard"><span class="badge">Le storyboard apparaîtra après génération.</span></div>
+    </div>
+  </div>
+
+  <!-- ============ SINGLE CLIP + CHAT ============ -->
+  <div class="grid2">
+    <div class="card">
+      <h2><span class="ic">🧠</span> Conversation (assistant local)</h2>
+      <div class="msgs" id="msgs">
+        <div class="msg ai">🍌 Bonjour ! Je suis RYME AI, votre assistant Nano Banana.
+        Décrivez une scène pour un clip, ou une histoire pour une séquence en plusieurs
+        clips — tout est généré localement sur votre ordinateur.</div>
+      </div>
+      <div class="row">
+        <textarea id="chatInput" rows="2" placeholder="Demandez à RYME AI…"></textarea>
+        <button class="btn-violet" id="chatSend" onclick="sendChat()" style="white-space:nowrap">Envoyer</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="ic">🎬</span> Studio de création vidéo</h2>
+      <textarea id="videoPrompt" rows="3" placeholder="Imaginez votre clip : « un volcan qui entre en éruption de nuit, vue drone »"></textarea>
+      <div>
+        <div style="font-size:12.5px;font-weight:700;color:var(--violet);margin:4px 0 6px">✨ Styles & effets Nano Banana</div>
+        <div class="chips" id="styleChips"></div>
+      </div>
+      <div class="row" style="flex-wrap:wrap;gap:6px">
+        <span class="badge">Frames</span><input type="number" id="frames" value="16" style="width:74px">
+        <span class="badge">Étapes</span><input type="number" id="steps" value="20" style="width:74px">
+        <span id="styleTag" style="display:none"></span>
+      </div>
+      <div class="pb"><span id="pbBar"></span></div>
+      <div class="row" style="margin-top:4px">
+        <button class="btn-banane" id="genBtn" onclick="genVideo()">🍌 Générer le clip</button>
+        <button class="btn-ghost" onclick="clearVideo()">Effacer</button>
+      </div>
+      <div class="video-out" id="videoOut"></div>
+    </div>
+  </div>
+
+  <!-- ============ PLANIFICATEUR ============ -->
+  <div class="card">
+    <h2><span class="ic">📅</span> Planificateur de publication</h2>
+    <div class="msg" style="background:#f3eefe;font-size:12.5px">Planifiez l'envoi automatique d'une vidéo générée à une date et heure précises. L'agent planifié exécute la publication dès l'échéance.</div>
+    <div class="row" style="flex-wrap:wrap;gap:6px">
+      <span class="badge">Vidéo</span>
+      <select id="schedVideo" style="width:220px"><option value="">— choisir une vidéo —</option></select>
+    </div>
+    <div class="row" style="flex-wrap:wrap;gap:6px">
+      <span class="badge">Profils</span>
+      <div id="schedPubs" style="display:flex;flex-wrap:wrap;gap:6px;flex:1"></div>
+    </div>
+    <div class="row" style="flex-wrap:wrap;gap:6px">
+      <span class="badge">Date</span>
+      <input type="datetime-local" id="schedAt" style="width:210px">
+      <span class="badge">Titre</span>
+      <input id="schedTitle" placeholder="Titre de la publication" style="width:220px">
+    </div>
+    <div class="row" style="flex-wrap:wrap;gap:6px">
+      <span class="badge">Tags</span>
+      <input id="schedTags" placeholder="tags séparés par des espaces" style="width:100%">
+    </div>
+    <div class="row">
+      <button class="btn-violet" onclick="addSchedule()">📅 Planifier la publication</button>
+      <button class="btn-ghost" onclick="loadSchedules()">Rafraîchir</button>
+      <span id="schedStatus" class="badge"></span>
+    </div>
+    <div id="schedList"></div>
+  </div>
+</main>
+
+<!-- Modal paramètres de publication -->
+<div id="pubModal" style="display:none;position:fixed;inset:0;z-index:50;background:rgba(10,6,24,.7);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:20px">
+  <div class="card" style="max-width:560px;width:100%;max-height:86vh;overflow:auto">
+    <h2><span class="ic">🚀</span> Paramètres de publication</h2>
+    <div class="msg" style="background:#f3eefe;font-size:12.5px">Les profils de publication sont stockés <b>localement</b> (dans l'ordinateur). Pour YouTube / X / FTP, fournissez vos propres identifiants API.</div>
+    <div class="row" style="flex-wrap:wrap;gap:6px">
+      <select id="pubType" style="width:150px">
+        <option value="local_drop">Dossier local</option>
+        <option value="webhook">Webhook</option>
+        <option value="youtube">YouTube</option>
+        <option value="twitter">X / Twitter</option>
+        <option value="ftp">FTP</option>
+      </select>
+      <input id="pubName" placeholder="Nom du profil" style="width:160px">
+    </div>
+    <textarea id="pubConfig" rows="4" placeholder="Configuration JSON (ex: {&quot;folder&quot;:&quot;/chemin/de/sortie&quot;})" style="font-family:monospace;font-size:12px"></textarea>
+    <div class="row">
+      <button class="btn-banane" onclick="addPublisher()">Ajouter le profil</button>
+      <button class="btn-ghost" onclick="closePublishers()">Fermer</button>
+    </div>
+    <div id="pubList"></div>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+let styles=[], activeStyle=null;
+function addMsg(text,cls){const d=document.createElement('div');d.className='msg '+cls;d.textContent=text;
+  $('msgs').appendChild(d);$('msgs').scrollTop=$('msgs').scrollHeight;return d;}
+
+async function refreshStatus(){
+  try{
+    const s=await (await fetch('/api/status')).json();
+    $('ver').textContent='v'+s.version;
+    $('status').innerHTML='Chat <b>'+(s.chat.available?'✓ prêt':'✗')+'</b> · Vidéo <b>'+
+      (s.video.ready?'✓ prête':'✗')+'</b> · '+s.video.reason+' · Voix <b>'+
+      (s.tts.available?'✓ prête':'✗')+'</b> · <b>100% local</b>';
+  }catch(e){$('status').textContent='Serveur inaccessible : '+e;}
+}
+async function loadStyles(){
+  try{
+    const r=await (await fetch('/api/styles')).json();
+    styles=r.styles||[];
+    // chips pour le clip
+    const wrap=$('styleChips');wrap.innerHTML='';
+    styles.forEach(s=>{
+      const c=document.createElement('button');c.className='chip';c.dataset.id=s.id;
+      c.innerHTML=s.emoji+' '+s.label;c.onclick=()=>selectStyle(s.id,c);wrap.appendChild(c);
+    });
+    // select pour l'histoire
+    const sel=$('storyStyle');
+    styles.forEach(s=>{const o=document.createElement('option');o.value=s.id;o.textContent=s.emoji+' '+s.label;sel.appendChild(o);});
+    sel.onchange=()=>{
+      const s=styles.find(x=>x.id===sel.value);const tag=$('storyStyleTag');
+      tag.style.display=s?'inline-flex':'none';tag.className='style-tag';
+      tag.textContent=s?s.emoji+' '+s.label:'';
+    };
+  }catch(e){$('styleChips').innerHTML='<span class="badge no">Styles indisponibles</span>';}
+}
+function selectStyle(id,el){
+  activeStyle=id;
+  document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('active',c.dataset.id===id));
+  const s=styles.find(x=>x.id===id);const tag=$('styleTag');tag.style.display='inline-flex';
+  tag.className='style-tag';tag.textContent=s.emoji+' '+s.label;
+}
+function buildHistory(lastUser){
+  return [...document.querySelectorAll('.msg')].map(m=>({
+    role:m.classList.contains('user')?'user':'assistant',content:m.textContent
+  })).concat([{role:'user',content:lastUser}]);
+}
+async function sendChat(){
+  const t=$('chatInput').value.trim(); if(!t)return;
+  addMsg(t,'user'); $('chatInput').value='';
+  const a=addMsg('…','ai');
+  try{
+    const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({messages:buildHistory(t),stream:false})});
+    if(!r.ok){a.className='msg err';a.textContent=(await r.json()).detail||'Erreur';return;}
+    a.textContent=(await r.json()).content;
+  }catch(e){a.className='msg err';a.textContent='Erreur : '+e;}
+}
+async function genVideo(){
+  const p=$('videoPrompt').value.trim(); if(!p){alert('Entrez un prompt de vidéo.');return;}
+  const btn=$('genBtn');btn.disabled=true;btn.textContent='🍌 Génération…';
+  $('pbBar').style.width='10%';
+  try{
+    const r=await fetch('/api/video',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({prompt:p,style:activeStyle,frames:+$('frames').value||16,steps:+$('steps').value||20})});
+    if(!r.ok){const j=await r.json();throw new Error(j.detail||'Erreur génération');}
+    const j=await r.json(); $('pbBar').style.width='100%';
+    let cap='<video controls autoplay loop><source src="'+j.url+'" type="video/mp4"></video>';
+    if(j.style) cap+='<div class="style-tag" style="margin-top:10px">'+j.style+' ✨</div>';
+    cap+='<div style="margin-top:8px"><a href="'+j.url+'" download style="color:var(--violet);font-weight:700">⬇ Télécharger</a></div>';
+    $('videoOut').innerHTML=cap;
+  }catch(e){
+    $('videoOut').innerHTML='<div class="msg err">'+e.message+'</div>';$('pbBar').style.width='0';
+  }
+  btn.disabled=false;btn.textContent='🍌 Générer le clip';
+}
+function clearVideo(){$('videoOut').innerHTML='';$('pbBar').style.width='0';}
+
+function clearStory(){$('storyOut').innerHTML='';$('storyboard').innerHTML='<span class="badge">Le storyboard apparaîtra après génération.</span>';$('storyPb').style.width='0';}
+
+// ---------- préréglages d'histoires ----------
+let presets=[];
+async function loadPresets(){
+  try{
+    const r=await (await fetch('/api/presets')).json();
+    presets=r.presets||[];
+    const wrap=$('presetChips');wrap.innerHTML='';
+    presets.forEach(p=>{
+      const c=document.createElement('button');c.className='chip';c.dataset.id=p.id;
+      c.innerHTML=p.emoji+' '+p.name;c.title=p.description;
+      c.onclick=()=>applyPreset(p.id);wrap.appendChild(c);
+    });
+  }catch(e){$('presetChips').innerHTML='<span class="badge no">Préréglages indisponibles</span>';}
+}
+function applyPreset(id){
+  const p=presets.find(x=>x.id===id);if(!p)return;
+  $('storyTopic').value=p.topic;
+  $('storyScenes').value=p.n_scenes;
+  // style
+  $('storyStyle').value=p.style||'';
+  const st=$('storyStyle');const s=presets.find(x=>x.id===id);
+  const tag=$('storyStyleTag');const s2=styles.find(x=>x.id===p.style);
+  tag.style.display=s2?'inline-flex':'none';tag.className='style-tag';tag.textContent=s2?s2.emoji+' '+s2.label:'';
+  // transition
+  $('storyTransition').value=p.transition||'crossfade';
+  // musique
+  $('storyMusic').checked=!!p.music_mood;$('storyMood').value=p.music_mood||'ambient';$('storyMood').disabled=!p.music_mood;
+  // bruitages
+  $('storySfx').checked=!!p.sfx;
+  addMsg('📖 Préréglage appliqué : '+p.emoji+' '+p.name,'ai');
+}
+
+// ---------- paramètres de publication ----------
+let publishers=[];
+async function loadPublishers(){
+  try{
+    const r=await (await fetch('/api/publishers')).json();
+    publishers=r.publishers||[];
+    const n=$('pubCount');n.textContent=publishers.length?'· '+publishers.length+' profil(s)':'';
+    n.className=publishers.length?'badge ok':'badge';
+    const list=$('pubList');list.innerHTML='';
+    if(!publishers.length)list.innerHTML='<div class="badge">Aucun profil configuré.</div>';
+    publishers.forEach(p=>{
+      const d=document.createElement('div');d.className='msg ai';d.style.alignItems='center';
+      d.innerHTML='<b>'+p.name+'</b> <span class="badge">'+p.type+'</span> '+
+        '<button class="btn-ghost" style="padding:4px 10px;font-size:12px;margin-left:6px" onclick="deletePublisher(\''+p.id+'\')">Supprimer</button>';
+      list.appendChild(d);
+    });
+  }catch(e){$('pubList').innerHTML='<div class="msg err">Erreur chargement publishers.</div>';}
+}
+function openPublishers(){loadPublishers();$('pubModal').style.display='flex';}
+function closePublishers(){$('pubModal').style.display='none';}
+async function addPublisher(){
+  let cfg={};
+  try{cfg=JSON.parse($('pubConfig').value||'{}');}catch(e){alert('Config JSON invalide.');return;}
+  const r=await fetch('/api/publishers',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({type:$('pubType').value,name:$('pubName').value||'Profil',config:cfg})});
+  if(r.ok){$('pubName').value='';$('pubConfig').value='';loadPublishers();}
+  else{const j=await r.json();alert(j.detail||'Erreur');}
+}
+async function deletePublisher(id){
+  await fetch('/api/publishers',{method:'DELETE',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({id:id})});
+  loadPublishers();
+}
+
+// ---------- genStory (PDF + publish) ----------
+async function genStory(){
+  const topic=$('storyTopic').value.trim(); if(!topic){alert("Décrivez l'histoire à générer.");return;}
+  const btn=$('storyBtn');btn.disabled=true;btn.textContent="📖 Génération de l'histoire…";
+  $('storyPb').style.width='8%';
+  $('storyboard').innerHTML='<span class="badge">Génération des clips…</span>';
+  $('storyOut').innerHTML='';
+  try{
+    const r=await fetch('/api/story',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({topic:topic,n_scenes:+$('storyScenes').value||3,style:$('storyStyle').value||null,
+        transition:$('storyTransition').value,music:$('storyMusic').checked,music_mood:$('storyMood').value,
+        sfx:$('storySfx').checked,music_volume:+$('musicVol').value/100,sfx_volume:+$('sfxVol').value/100,
+        narration:$('storyNarration').checked,narration_voice:$('narrationVoice').value,
+        narration_rate:+$('narrationRate').value,narration_volume:+$('narrationVol').value/100,
+        pdf:$('storyPdf').checked,publish:$('storyPublish').checked})});
+    if(!r.ok){const j=await r.json();throw new Error(j.detail||'Erreur génération');}
+    const j=await r.json();
+    $('storyPb').style.width='100%';
+    const tmap={crossfade:'Fondu enchaîné',fadeblack:'Fondu au noir',fadewhite:'Fondu au blanc',titlecard:'Carte de titre'};
+    let audioBadge = '';
+    if(j.audio && j.audio.mixed){
+      let parts=[];
+      if(j.audio.music) parts.push('🎵 Musique « '+j.audio.mood+' » (vol '+Math.round(j.audio.music_volume*100)+'%)');
+      if(j.audio.sfx) parts.push('🔊 '+j.audio.sfx_count+' bruitages (vol '+Math.round(j.audio.sfx_volume*100)+'%)');
+      if(j.audio.narration) parts.push('🎙️ Narration voix « '+j.audio.narration_voice+' » (vol '+Math.round((j.audio.narration_volume||1)*100)+'%)');
+      audioBadge = ' · '+parts.join(' · ');
+    } else if(j.audio){ audioBadge=' · 🎵 Audio non mixé'; }
+    let cap='<div style="font-weight:800;color:var(--violet)">'+(j.title||'Histoire')+'</div>'+
+      '<div class="badge" style="margin:4px 0">'+(tmap[j.transition]||j.transition)+' · '+
+      (j.source==='llm'?'LLM local ✨':'scénario par défaut')+' · '+j.scenes.length+' scènes'+audioBadge+'</div>'+
+      '<video controls autoplay loop><source src="'+j.url+'" type="video/mp4"></video>'+
+      '<div style="margin-top:8px">';
+    if(j.pdf_url) cap+='<a href="'+j.pdf_url+'" target="_blank" download style="color:var(--violet);font-weight:700;margin-right:12px">📄 Storyboard PDF</a>';
+    cap+='<a href="'+j.url+'" download style="color:var(--violet);font-weight:700">⬇ Télécharger la séquence</a></div>';
+    if(j.publish){
+      cap+='<div class="msg '+(j.publish.success?'ai':'err')+'" style="margin-top:8px">🚀 Publication : '+
+        j.publish.success+'/'+(j.publish.success+j.publish.failed)+' réussie(s). '+
+        (j.publish.results||[]).map(x=>x.name+(x.ok?' ✓':' ✗')).join(' · ')+'</div>';
+    }
+    $('storyOut').innerHTML=cap;
+    const sb=$('storyboard');sb.innerHTML='';
+    (j.scenes||[]).forEach((sc,i)=>{
+      const d=document.createElement('div');d.className='scene';
+      d.innerHTML='<div class="num">SCÈNE '+(i+1)+'</div>'+
+        (sc.style?'<div class="style-tag" style="margin-bottom:4px">'+sc.style+'</div>':'')+
+        '<div class="t">'+(sc.title||'')+'</div><div class="d">'+(sc.description||'')+'</div>';
+      sb.appendChild(d);
+    });
+  }catch(e){
+    $('storyOut').innerHTML='<div class="msg err">'+e.message+'</div>';
+    $('storyboard').innerHTML='<span class="badge no">Échec.</span>';
+    $('storyPb').style.width='0';
+  }
+  btn.disabled=false;btn.textContent="📖 Générer l'histoire (N clips)";
+}
+
+// ---------- planificateur de publication ----------
+let schedPubs=[];
+async function loadOutputs(){
+  try{
+    const r=await (await fetch('/api/outputs')).json();
+    const sel=$('schedVideo');const cur=sel.value;sel.innerHTML='<option value="">— choisir une vidéo —</option>';
+    (r.outputs||[]).filter(o=>o.type==='mp4').forEach(o=>{
+      const op=document.createElement('option');op.value=o.file;
+      op.textContent=o.file+' ('+Math.round(o.size/1024)+' Ko)';sel.appendChild(op);
+    });
+    if(cur)sel.value=cur;
+  }catch(e){}
+}
+async function loadSchedPublishers(){
+  try{
+    const r=await (await fetch('/api/publishers')).json();
+    schedPubs=r.publishers||[];
+    const wrap=$('schedPubs');wrap.innerHTML='';
+    if(!schedPubs.length)wrap.innerHTML='<span class="badge">Aucun profil.</span>';
+    schedPubs.forEach(p=>{
+      const l=document.createElement('label');l.className='chip';l.style.cursor='pointer';
+      l.innerHTML='<input type="checkbox" value="'+p.id+'" style="width:auto"> '+p.name+' <span class="badge">'+p.type+'</span>';
+      wrap.appendChild(l);
+    });
+  }catch(e){}
+}
+async function loadSchedules(){
+  try{
+    const r=await (await fetch('/api/schedules')).json();
+    const st=r.status||{};
+    const s=$('schedStatus');s.textContent=st.running?('● actif · '+st.pending+' en attente'):'● inactif';
+    s.className=st.running?'badge ok':'badge no';
+    const list=$('schedList');list.innerHTML='';
+    if(!r.schedules.length)list.innerHTML='<div class="badge">Aucune planification.</div>';
+    r.schedules.forEach(sc=>{
+      const d=document.createElement('div');d.className='msg ai';
+      d.style.cssText='align-items:center;flex-direction:row;flex-wrap:wrap;gap:8px';
+      const badge=sc.status==='done'?'<span class="badge ok">publié</span>':sc.status==='failed'?'<span class="badge no">échec</span>':sc.status==='running'?'<span class="badge">en cours</span>':'<span class="badge">en attente</span>';
+      d.innerHTML=badge+'<b>'+sc.title+'</b><span class="badge">'+sc.scheduled_at+'</span><span class="badge">'+(sc.video_file||'')+'</span>'+
+        '<button class="btn-ghost" style="padding:4px 10px;font-size:12px;margin-left:auto" onclick="deleteSchedule(\''+sc.id+'\')">Annuler</button>';
+      list.appendChild(d);
+    });
+  }catch(e){}
+}
+async function addSchedule(){
+  const v=$('schedVideo').value; if(!v){alert("Choisissez une vidéo.");return;}
+  const at=$('schedAt').value; if(!at){alert("Choisissez une date et heure.");return;}
+  const pubs=[...document.querySelectorAll('#schedPubs input:checked')].map(c=>c.value);
+  const tags=$('schedTags').value.trim()?$('schedTags').value.trim().split(/\s+/):[];
+  const r=await fetch('/api/schedules',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({video_file:v,title:$('schedTitle').value||v,scheduled_at:at,tags:tags,publisher_ids:pubs||null})});
+  if(r.ok){loadSchedules();$('schedTitle').value='';$('schedTags').value='';}
+  else{const j=await r.json();alert(j.detail||'Erreur');}
+}
+async function deleteSchedule(id){
+  await fetch('/api/schedules',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id})});
+  loadSchedules();
+}
+
+loadStyles();refreshStatus();loadPresets();loadPublishers();loadOutputs();loadSchedPublishers();loadSchedules();
+setInterval(loadSchedules,15000);
+</script>
+</body>
+</html>

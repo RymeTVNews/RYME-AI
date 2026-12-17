@@ -1,6 +1,31 @@
-fastapi>=0.115
-uvicorn>=0.30
-httpx>=0.27
-pydantic>=2.7
-ddgs>=9.0
-pypdf>=4.0
+# RYME AI (version complete - carte graphique) - requirements
+# Génération vidéo par IA (AnimateDiff / Stable Diffusion) sur GPU.
+# Pile ML lourde : torch + diffusers requis (installation longue, ~2-4 Go).
+
+# --- Web UI / API server ---
+fastapi>=0.110,<0.115
+uvicorn[standard]>=0.29
+
+# --- Export storyboard PDF ---
+reportlab>=4.0
+
+# --- Local LLM chat (Ollama backend) ---
+requests>=2.31
+
+# --- Génération vidéo / image (AnimateDiff - GPU) ---
+torch>=2.1
+diffusers>=0.27
+transformers>=4.41
+accelerate>=0.30
+safetensors>=0.4
+imageio>=2.34
+imageio-ffmpeg>=0.4
+pillow>=10.0
+numpy>=1.24
+sentencepiece>=0.1.99
+protobuf>=4.25
+
+# --- Synthèse vocale (narration) locale ---
+espeakng-loader>=0.0.3
+py-espeak-ng>=0.1.3
+pyttsx3>=2.90

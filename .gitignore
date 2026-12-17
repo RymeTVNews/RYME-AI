@@ -1,10 +1,19 @@
-.venv/
+# Python
 __pycache__/
-ComfyUI_windows_portable/
-lite.flag
-*.7z
-voix/references/*
-!voix/references/LISEZMOI.txt
-.venv-voix/
-compact.flag
-cpu.flag
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+
+# Models / data / outputs
+data/
+
+# OS / editors
+Thumbs.db
+desktop.ini
+.DS_Store
+*.log
+
+# Archives / artifacts
+*.zip
