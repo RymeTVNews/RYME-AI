@@ -17,7 +17,7 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import BANNER, __version__, config
+from . import BANNER, __version__, config, hardware
 from .engines import chat as chat_engine
 from .engines import image as image_engine
 from .engines import video as video_engine
@@ -169,6 +169,7 @@ async def status():
         "publishers": publishers_status(),
         "scheduler": scheduler_status(),
         "tts": tts_status(),
+        "hardware": hardware.profile(),
         "data_dir": str(config.DATA_DIR),
         "outputs": str(config.OUTPUT_DIR),
     }

@@ -12,7 +12,7 @@ import os
 
 import numpy as np
 
-from .. import config
+from .. import config, hardware
 from . import EngineError, has_diffusers, has_torch
 
 log = logging.getLogger("ryme.image")
@@ -73,11 +73,14 @@ def _get_pipe():
                 config.IMAGE_MODEL, torch_dtype=dtype, local_files_only=False,
             )
         if device != "cpu":
-            try:
-                _pipe.enable_model_cpu_offload()
-                log.info("CPU offload activé (économie de VRAM).")
-            except Exception:
-                _pipe.to(device)
+            if hardware.profile()["offload"]:
+                try:
+                    _pipe.enable_model_cpu_offload()
+                    log.info("CPU offload activé (économie de VRAM).")
+                except Exception:
+                    _pipe.to(device)
+            else:
+                _pipe.to(device)  # 12 Go de VRAM : tout sur la carte graphique
         else:
             _pipe.to("cpu")
         _pipe.set_progress_bar_config(disable=True)
@@ -102,6 +105,7 @@ def generate_image(
     steps: int | None = None,
 ) -> bytes:
     """Génère une image PNG à partir d'un texte. Renvoie les bytes PNG."""
+    hardware.release_ollama()  # libère la VRAM prise par le modèle de chat
     pipe = _get_pipe()
     try:
         import torch

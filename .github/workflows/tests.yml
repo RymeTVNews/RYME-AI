@@ -9,3 +9,4 @@ jobs:
         with: { python-version: "3.12" }
       - run: pip install numpy pillow imageio imageio-ffmpeg reportlab requests
       - run: python tests/test_banana.py
+      - run: python tests/test_cleanup.py

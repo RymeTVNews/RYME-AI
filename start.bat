@@ -11,10 +11,10 @@ REM ---------- 1. Check venv ----------
 if not exist ".venv\Scripts\python.exe" (
     echo [RYME AI] Environment not installed. Running install.bat automatically...
     call "%~dp0install.bat"
-    if errorlevel 1 (
-        echo [RYME AI] Installation failed. Run install.bat manually for details.
+    if not exist ".venv\Scripts\python.exe" (
+        echo [RYME AI] Installation failed. Run INSTALLER_RYME_AI.bat and read the error.
+        goto :erreur
     )
-    exit /b 1
 )
 
 set "VENVPY=%~dp0.venv\Scripts\python.exe"
@@ -51,6 +51,12 @@ if "%ERRORLEVEL%"=="3" (
     echo [RYME AI] PyTorch is the CPU-only build but an NVIDIA GPU is present. Installing the CUDA build...
     call "%~dp0fix_cuda.bat"
 )
+
+REM ---------- 2c. Anciennes versions de RYME AI : liste, confirmation, desinstallation (outils utiles conserves) ----------
+if "%RYME_NO_CLEANUP%"=="1" goto :skip_cleanup
+set "PYTHONPATH=%~dp0"
+"%VENVPY%" -m ryme_ai.cleanup
+:skip_cleanup
 
 REM ---------- 3. Port libre ----------
 set "PORT=7860"

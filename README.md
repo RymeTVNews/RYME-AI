@@ -69,6 +69,21 @@ RYME AI **et le navigateur automatiquement**.
 - 📄 Storyboard PDF · 🚀 Publication sociale · ⏱️ Planificateur
 - 💬 Conversation locale via Ollama (optionnel)
 
+## 🖥️ Réglages pour votre PC (16 Go de RAM, RTX 3080 Ti 12 Go, disque SATA, Windows 10 64 bits)
+
+- Le moteur détecte la machine (`ryme_ai/hardware.py`) : avec 12 Go de VRAM, le modèle reste **entièrement sur la carte graphique** (2 à 3 fois plus rapide que le mode économe). Limites automatiques : 24 images et 512×768 par clip.
+- La VRAM prise par le modèle de chat (Ollama) est libérée avant chaque image ou vidéo, et le modèle se décharge seul après 3 minutes.
+- Si la mémoire de la carte sature, le moteur passe tout seul en mode économe et réessaie une fois.
+- Les modèles sont stockés dans `data\models` (disque SATA : le premier chargement prend 1 à 2 minutes, ensuite c'est rapide).
+
+## 🧹 Anciennes versions de RYME AI
+
+À chaque lancement (`start.bat`), RYME AI cherche les anciennes versions (LITE, Compact, CPU, ComfyUI, ancien installateur) sur les disques, **vous montre la liste et demande confirmation**. Si vous acceptez :
+- les programmes de ces versions encore ouverts sont arrêtés, les dossiers vont dans la **Corbeille** de Windows (récupérables), les anciens raccourcis sont retirés ;
+- vos images, vidéos et sons déjà créés sont déplacés dans `data\outputs\anciennes_versions` ;
+- sont **conservés** : Python, Git, FFmpeg, Ollama et ses modèles, pilote NVIDIA, Visual C++, 7-Zip, caches de modèles.
+- Cette version (le dossier en cours) n'est jamais touchée. Un refus est mémorisé ; `nettoyer_anciennes_versions.bat` relance la recherche. `set RYME_NO_CLEANUP=1` désactive la recherche.
+
 ## ✅ Corrections de cette version
 
 - **PyTorch CUDA** : `install.bat` installe PyTorch depuis l'index CUDA 12.6 de PyTorch (le PyTorch de PyPI sur Windows est la version sans CUDA, donc sans carte graphique). `start.bat` le détecte et répare tout seul (`fix_cuda.bat`).

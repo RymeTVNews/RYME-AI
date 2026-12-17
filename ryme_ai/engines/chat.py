@@ -57,6 +57,7 @@ class ChatEngine:
             "messages": messages,
             "stream": stream,
             "options": {"temperature": 0.7},
+            "keep_alive": "3m",  # le modèle se décharge vite : la VRAM sert ensuite aux images et vidéos
         }
         if stream:
             return self._stream(payload)

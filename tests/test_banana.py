@@ -112,6 +112,63 @@ def test_real_engine_conversion_with_fake_pipe():
             sys.modules["torch"] = old
 
 
+def test_hardware_profile_3080ti():
+    from ryme_ai import hardware
+    orig, orig_ram = hardware.gpu, hardware.ram_gb
+    hardware.gpu = lambda: ("NVIDIA GeForce RTX 3080 Ti", 12.0)
+    hardware.ram_gb = lambda: 16.0
+    try:
+        p = hardware.profile()
+        assert p["tier"] == "gpu12" and p["offload"] is False and p["max_frames"] == 24
+        f, h, w = hardware.clamp_video(16, 512, 768)
+        assert (f, h, w) == (16, 512, 768)   # le réglage par défaut passe tel quel
+        f, h, w = hardware.clamp_video(100, 2048, 2048)
+        assert f == 24 and h * w <= 512 * 768 and h % 8 == 0 and w % 8 == 0
+        hardware.gpu = lambda: ("GTX 1060", 6.0)
+        assert hardware.profile()["offload"] is True
+    finally:
+        hardware.gpu, hardware.ram_gb = orig, orig_ram
+
+
+def test_oom_retry_switches_to_offload():
+    import importlib.machinery
+    import types
+    from PIL import Image
+    from ryme_ai import hardware
+    torch = types.ModuleType("torch")
+    torch.__spec__ = importlib.machinery.ModuleSpec("torch", None)
+    torch.float16 = "f16"; torch.float32 = "f32"
+    torch.cuda = types.SimpleNamespace(is_available=lambda: True, device_count=lambda: 1, empty_cache=lambda: None,
+                                       get_device_name=lambda i: "RTX 3080 Ti",
+                                       get_device_properties=lambda i: types.SimpleNamespace(total_memory=12 * 1024 ** 3))
+    torch.backends = types.SimpleNamespace(mps=types.SimpleNamespace(is_available=lambda: False))
+    torch.Generator = lambda device="cpu": types.SimpleNamespace(manual_seed=lambda s: None)
+    old = sys.modules.get("torch")
+    sys.modules["torch"] = torch
+    state = {"calls": 0, "offload": False}
+
+    class Pipe:
+        def __call__(self, prompt=None, negative_prompt=None, num_frames=8, num_inference_steps=4, height=64, width=64,
+                     generator=None, output_type="latent"):
+            state["calls"] += 1
+            if state["calls"] == 1:
+                raise RuntimeError("CUDA out of memory. Tried to allocate 2.00 GiB")
+            return types.SimpleNamespace(frames=[[Image.new("RGB", (width, height)) for _ in range(num_frames)]])
+        def enable_model_cpu_offload(self):
+            state["offload"] = True
+
+    try:
+        V._pipe = Pipe()
+        frames, fps = _real_generate_frames("x", frames=4, steps=2, height=64, width=64, fps=8)
+        assert state == {"calls": 2, "offload": True} and frames.shape[0] == 4
+    finally:
+        V._pipe = None
+        if old is None:
+            sys.modules.pop("torch", None)
+        else:
+            sys.modules["torch"] = old
+
+
 def test_errors_clear():
     try:
         run(A.generate_video(A.GenerateVideoRequest(prompt="  ")))

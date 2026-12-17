@@ -16,7 +16,7 @@ import os
 
 import numpy as np
 
-from .. import config
+from .. import config, hardware
 from . import EngineError, has_diffusers, has_torch
 
 log = logging.getLogger("ryme.video")
@@ -95,14 +95,17 @@ def _get_pipe():
         _pipe.vae.enable_slicing()
 
         if device != "cpu":
-            # Model CPU offload : place les poids sur CPU et déplace les tensors
-            # calculés sur le GPU au fur et à mesure. Idéal pour les cartes
-            # à faible VRAM (évite les erreurs OOM).
-            try:
-                _pipe.enable_model_cpu_offload()
-                log.info("CPU offload activé (économie de VRAM).")
-            except Exception:
+            if hardware.profile()["offload"]:
+                # Carte à faible VRAM : les poids restent sur le processeur (plus lent, évite les erreurs mémoire)
+                try:
+                    _pipe.enable_model_cpu_offload()
+                    log.info("CPU offload activé (économie de VRAM).")
+                except Exception:
+                    _pipe.to(device)
+            else:
+                # RTX 3080 Ti 12 Go : tout sur la carte graphique (2 à 3 fois plus rapide)
                 _pipe.to(device)
+                log.info("Pipeline entièrement sur la carte graphique.")
         else:
             _pipe.to("cpu")
             _pipe.enable_sequential_cpu_offload()
@@ -142,6 +145,7 @@ def generate_frames(
 ) -> tuple[np.ndarray, int]:
     """Génère une séquence de frames (T, H, W, C) uint8 à partir d'un texte.
     Renvoie (frames, fps)."""
+    hardware.release_ollama()  # libère la VRAM prise par le modèle de chat
     pipe = _get_pipe()
     try:
         import torch
@@ -153,6 +157,7 @@ def generate_frames(
     height = height or config.VIDEO_HEIGHT
     width = width or config.VIDEO_WIDTH
     fps = fps or config.VIDEO_FPS
+    frames, height, width = hardware.clamp_video(frames, height, width)
 
     device, _ = _detect_device()
     generator = torch.Generator(device="cpu").manual_seed(seed)
@@ -188,7 +193,16 @@ def generate_frames(
             kwargs["callback_steps"] = 1
 
     try:
-        out = pipe(**kwargs)
+        try:
+            out = pipe(**kwargs)
+        except RuntimeError as exc:
+            if "out of memory" not in str(exc).lower() or hardware.profile()["offload"]:
+                raise
+            # Mémoire de la carte saturée : on bascule automatiquement en mode économe et on réessaie une fois
+            log.warning("VRAM saturée : passage en mode CPU offload et nouvel essai.")
+            hardware.free_gpu()
+            pipe.enable_model_cpu_offload()
+            out = pipe(**kwargs)
     except RuntimeError as exc:
         msg = str(exc).lower()
         if "out of memory" in msg or "oom" in msg:
@@ -200,6 +214,7 @@ def generate_frames(
         raise EngineError(f"Échec de la génération vidéo : {exc}") from exc
 
     frames_np = _to_uint8_frames(out.frames[0])
+    hardware.free_gpu()
     return frames_np, fps
 
 
