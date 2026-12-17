@@ -1,0 +1,13 @@
+INSTALLATION DE RYME AI (Windows 10, carte NVIDIA)
+==================================================
+
+1. Clic droit sur RYME_AI.zip > "Extraire tout..." > choisissez un dossier (ex. D:\RYME_AI).
+   NE LANCEZ PAS les fichiers depuis l'interieur du zip : rien ne se passera.
+2. Dans le dossier extrait, double-cliquez sur INSTALLER_RYME_AI.bat.
+   - Si Windows affiche "Windows a protege votre PC" : cliquez sur "Informations complementaires" puis "Executer quand meme".
+   - Si une fenetre demande l'autorisation (pilote NVIDIA) : acceptez.
+3. Si le pilote NVIDIA vient d'etre installe : redemarrez le PC, puis relancez INSTALLER_RYME_AI.bat.
+4. Ensuite, pour utiliser RYME AI : double-cliquez sur start.bat, puis ouvrez http://127.0.0.1:7860
+
+Si rien ne s'ouvre : clic droit sur le fichier > "Executer en tant qu'administrateur".
+Si une erreur s'affiche : copiez le texte de la fenetre noire et envoyez-le moi.
