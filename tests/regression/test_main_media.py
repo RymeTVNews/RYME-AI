@@ -37,7 +37,7 @@ media.submit=lambda kind,params,title="":(subs.append((kind,params)) or {"id":"j
 media.can_run=lambda kind:True
 s=main._sess("g")
 imm,t,mode=main._prepare(s,M("Génère une image d'un renard roux")); assert imm and imm["mode"]=="atelier" and imm["job"]=="j1" and subs[-1][0]=="image",imm
-imm,t,mode=main._prepare(s,M("/video une fusée qui décolle")); assert imm and subs[-1][0]=="video" and subs[-1][1]["prompt"]=="une fusée qui décolle" and subs[-1][1]["image_first"]
+imm,t,mode=main._prepare(s,M("/video une fusée qui décolle")); assert imm and subs[-1][0]=="video" and subs[-1][1]["prompt"]=="une fusée qui décolle" and subs[-1][1]["motion"] == "images"
 imm,t,mode=main._prepare(s,M("dessine un chat en 2D")); assert imm is None and mode=="studio-image"   # 2D : reste sur le Studio vectoriel
 media.can_run=lambda kind:False
 imm,t,mode=main._prepare(s,M("Génère une image d'un renard")); assert imm is None and mode=="studio-image"   # modèles absents : repli 2D

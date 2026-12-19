@@ -15,8 +15,6 @@ SEARCH_RESULTS = int(os.getenv("RYME_SEARCH_RESULTS", "4"))
 SEARCH_TIMEOUT = int(os.getenv("RYME_SEARCH_TIMEOUT", "8"))
 KEEP_ALIVE = os.getenv("RYME_KEEP_ALIVE", "30m")        # garde le modèle en mémoire (évite les rechargements lents)
 VISION_MODEL = os.getenv("RYME_VISION_MODEL", "moondream")   # optionnel : décrit les images importées
-COMFYUI_URL = os.getenv("RYME_COMFYUI_URL", "http://127.0.0.1:8188")
-CHECKPOINT = os.getenv("RYME_CHECKPOINT", "sd_xl_base_1.0.safetensors")
 NUM_CTX = int(os.getenv("RYME_NUM_CTX", "4096" if LITE else "6144"))
 THINK = os.getenv("RYME_THINK", "0") == "1"   # réflexion longue de qwen3 (plus lent)
 MAX_STEPS = int(os.getenv("RYME_MAX_STEPS", "10"))
@@ -78,12 +76,8 @@ def system_prompt(root: Path) -> str:
 
 # ---- Atelier image / vidéo (édition GPU) ----
 _ROOT = Path(__file__).resolve().parent.parent
-COMFY_LOG = Path(os.getenv("RYME_COMFY_LOG", _ROOT / "logs" / "comfyui.log"))   # journal de ComfyUI (écrit par LANCER_RYME_AI.bat)
-COMFY_DIR = Path(os.getenv("RYME_COMFY_DIR", _ROOT / "ComfyUI_windows_portable" / "ComfyUI"))   # dossier « ComfyUI » (contient models/)
 MEDIA_DIR = WORKSPACE / "media"
 MEDIA_DIR.mkdir(parents=True, exist_ok=True)
-CPU_MODE = os.getenv("RYME_CPU", "0") == "1"   # édition Processeur : pas de carte graphique, modèles légers
-VIDEO_TIER = os.getenv("RYME_VIDEO_TIER", "auto")   # auto | standard | pro
 JOB_TIMEOUT = int(os.getenv("RYME_JOB_TIMEOUT", "3600"))   # secondes max par tâche (une vidéo Pro peut durer longtemps)
 PROMPT_MODEL = os.getenv("RYME_PROMPT_MODEL", "")   # modèle qui améliore les descriptions (par défaut : le modèle principal)
 

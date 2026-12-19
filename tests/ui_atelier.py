@@ -11,21 +11,40 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 TMP = Path(tempfile.mkdtemp())
-os.environ.update(RYME_WORKSPACE=str(TMP / "ws"), RYME_COMFY_DIR=str(TMP / "ComfyUI"), RYME_ENCODER="cpu", RYME_VIDEO_TIER="standard")
+os.environ.update(RYME_WORKSPACE=str(TMP / "ws"), RYME_ENCODER="cpu")
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(Path(__file__).parent)]
 import fake_servers as FS  # noqa: E402
 from ryme import config  # noqa: E402
-from ryme.media import service as S, models as M, pipeline as P  # noqa: E402
+from ryme.media import service as S, models as M, pipeline as P, engine as E  # noqa: E402
 
-comfy = FS.Comfy(TMP)
 ollama = FS.Ollama(lambda b: "A cinematic photo of a fox")
 config.OLLAMA_URL = ollama.url
-P.client.url = comfy.url
-for f in M.FILES:
-    p = M.path_of(f)
-    p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_bytes(b"\0" * 1_100_000)
+MP4 = TMP / "fake.mp4"
+FS.make_mp4(MP4)
+
+
+class FakeEngine:
+    def alive(self):
+        return True
+
+    def image(self, *a, **k):
+        return FS.PNG
+
+    def edit(self, *a, **k):
+        return FS.PNG
+
+    def upscale(self, *a, **k):
+        return FS.PNG
+
+    def video(self, *a, **k):
+        return MP4.read_bytes()
+
+
+P.client = FakeEngine()
+E.has_libs = lambda: True
+E.cached = lambda repo: True
+E.cuda_ok = lambda: True
 HTML = (ROOT / "ryme" / "static" / "atelier.html").read_bytes()
 
 
@@ -47,6 +66,8 @@ class H(BaseHTTPRequestHandler):
             return self.send(200, HTML, "text/html; charset=utf-8")
         if u == "/api/media/status":
             return self.send(200, S.status())
+        if u == "/api/media/catalog":
+            return self.send(200, S.catalog())
         if u == "/api/media/jobs":
             return self.send(200, {"items": S.jobs()})
         if u == "/api/media/library":
@@ -92,13 +113,16 @@ with sync_playwright() as pw:
     pg.goto(URL)
     pg.wait_for_selector("#nav button")
     assert pg.locator("#nav button").count() == 5
-    # ComfyUI fonctionne, modèles installés : aucune alerte
+    # moteur prêt, modèles installés : aucune alerte
     time.sleep(1.2)
     assert pg.locator("#banner div").count() == 0, pg.locator("#banner").inner_text()
     assert "Carte graphique" in pg.locator("#gpu").inner_text() or True
     # Image : message vide refusé
     pg.click("text=Créer l'image")
     pg.wait_for_selector("#banner2 div.bad")
+    assert pg.locator(".chip").count() >= 15 and pg.locator("details").count() == 1   # styles + options avancées
+    pg.click(".chip >> text=Cinématique")
+    pg.click(".chip >> text=Paysage")
     assert "description" in pg.locator("#banner2 div.bad").inner_text().lower()
     # Image : création
     pg.fill("textarea", "un renard roux dans la neige")
@@ -113,19 +137,24 @@ with sync_playwright() as pw:
     pg.keyboard.press("Escape")
     pg.click(".tile >> text=Animer")
     pg.wait_for_selector(".prev")
-    assert pg.locator("nav button.on").inner_text() == "Vidéo"
+    assert "Vidéo" in pg.locator("nav button.on").inner_text()
     pg.fill("textarea", "le renard court")
     pg.click("text=Créer la vidéo")
     pg.wait_for_selector(".job:has(video) .ok", timeout=30000)
     # Film : scénario puis création
     pg.click("nav >> text=Film")
+    assert pg.locator(".preset").count() >= 5
+    pg.locator(".preset").first.click()   # un préréglage remplit l'histoire
+    assert pg.locator("textarea").first.input_value().strip()
+    pg.click(".chip >> text=Cercle")
+    pg.click(".chip >> text=Épique")
     pg.fill("textarea", "un renard dans la neige")
     pg.click("text=Écrire le scénario")
     pg.wait_for_selector(".scene")
     assert pg.locator(".scene").count() == 2
     pg.locator(".scene >> text=Supprimer ce plan").first.click()
     assert pg.locator(".scene").count() == 1
-    pg.click("text=Créer le film")
+    pg.click("button.btn >> text=Créer le film")
     pg.wait_for_function("document.querySelectorAll('.job .ok').length>=3", timeout=90000)
     # Import d'une image + retouche
     pg.click("nav >> text=Retouche")
@@ -134,11 +163,17 @@ with sync_playwright() as pw:
     pg.set_input_files("input[type=file]", str(TMP / "x.png"))
     pg.wait_for_selector(".prev")
     pg.fill("textarea", "de nuit")
-    pg.click("text=Retoucher >> nth=-1") if False else pg.locator("button.btn", has_text="Retoucher").click()
-    pg.wait_for_function("document.querySelectorAll('.job .ok').length>=4", timeout=30000)
+    pg.click("text=Retoucher >> nth=-1") if False else pg.locator("button.btn", has_text="Retoucher").first.click()
+    try:
+        pg.wait_for_function("document.querySelectorAll('.job .ok').length>=4", timeout=15000)
+    except Exception:
+        print(pg.locator("#jobs").inner_text()); raise
     pg.set_input_files("input[type=file]", str(TMP / "x.png"))
-    pg.click("text=Agrandir")
-    pg.wait_for_function("document.querySelectorAll('.job .ok').length>=5", timeout=30000)
+    pg.locator("button", has_text="Agrandir").click()
+    try:
+        pg.wait_for_function("document.querySelectorAll('.job .ok').length>=5", timeout=15000)
+    except Exception:
+        print(pg.locator("#jobs").inner_text(), pg.locator("#banner2").inner_text()); raise
     # Faux format refusé
     (TMP / "bad.png").write_bytes(b"not an image")
     pg.set_input_files("input[type=file]", str(TMP / "bad.png"))

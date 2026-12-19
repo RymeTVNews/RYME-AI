@@ -1,1 +1,1 @@
-"""Atelier image et vidéo : workflows ComfyUI, file de tâches, montage."""
+"""Atelier image et vidéo : moteur d'images intégré (PyTorch/diffusers), file de tâches, montage."""

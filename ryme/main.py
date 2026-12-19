@@ -82,7 +82,7 @@ def _prepare(s: Session, m: Msg):
         if media.can_run(kind) and not m.files:
             body = sr[1] if not cmd else cmd.group(2).strip()
             if body:
-                job = media.submit(kind, {"prompt": body, "enhance": True, "image_first": kind == "video"}, body)
+                job = media.submit(kind, {"prompt": body, "enhance": True, "motion": "images"}, body)
                 what = "l'image" if kind == "image" else "la vidéo (plusieurs minutes)"
                 return {"reply": f"C'est lancé : {what} se crée sur votre carte graphique. Suivez-la dans l'**Atelier** (page d'accueil, onglet Bibliothèque).",
                         "images": [], "mode": "atelier", "job": job["id"]}, "", ""
@@ -283,6 +283,11 @@ def media_status():
     return media.status()
 
 
+@app.get("/api/media/catalog")
+def media_catalog():
+    return media.catalog()
+
+
 @app.get("/api/media/diagnostic")
 def media_diagnostic():
     return media.diagnostic_report()
@@ -290,7 +295,7 @@ def media_diagnostic():
 
 @app.post("/api/media/test")
 def media_test():
-    return media.test_comfy()
+    return media.test_engine()
 
 
 @app.post("/api/media/submit")

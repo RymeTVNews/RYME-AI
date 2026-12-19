@@ -5,42 +5,67 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>RYME AI — Atelier</title>
 <style>
-:root{--bg:#fff;--ink:#1d1d1f;--mut:#6b6f76;--line:#e4e6ea;--acc:#5b3df5;--acc2:#efeaff;--ok:#12805c;--bad:#c62828;--card:#f7f8fa}
-*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,Segoe UI,Arial,sans-serif;color:var(--ink);background:var(--bg)}
-header{display:flex;align-items:center;gap:18px;padding:10px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff;z-index:5}
-header b{font-size:18px}header .sp{flex:1}a{color:var(--acc)}
-nav{display:flex;gap:4px;flex-wrap:wrap}nav button{border:0;background:none;padding:8px 14px;border-radius:8px;font:inherit;cursor:pointer;color:var(--mut)}
-nav button.on{background:var(--acc2);color:var(--acc);font-weight:600}
-main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;padding:20px;max-width:1500px;margin:auto}
+:root{--banane:#FFD23F;--banane2:#FFB627;--rose:#FF5CAA;--violet:#7C5CFF;--bleu:#22D3EE;--ink:#2a1c4d;--mut:#6b5b8f;--line:#e4dbf7;--acc:#7C5CFF;--acc2:#f3eefe;--ok:#0f9d6b;--bad:#d0213f;--card:rgba(255,255,255,.93);--shadow:0 18px 40px rgba(124,92,255,.28)}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,"Segoe UI",Arial,sans-serif;color:var(--ink);min-height:100vh;
+ background:radial-gradient(1200px 600px at 10% -10%,rgba(124,92,255,.35),transparent 60%),radial-gradient(900px 500px at 110% 10%,rgba(34,211,238,.25),transparent 55%),radial-gradient(700px 500px at 50% 120%,rgba(255,92,170,.22),transparent 60%),linear-gradient(135deg,#1a1140 0%,#2b1b5e 45%,#3a1f6e 100%);background-attachment:fixed}
+header{display:flex;align-items:center;gap:14px;padding:12px 24px;background:rgba(255,255,255,.07);backdrop-filter:blur(10px);border-bottom:1px solid rgba(255,255,255,.14);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+.mascotte{font-size:34px;animation:bounce 2.4s ease-in-out infinite}@keyframes bounce{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-7px) rotate(6deg)}}
+header b{font-size:21px;font-weight:800;background:linear-gradient(90deg,var(--banane),var(--rose),var(--bleu));-webkit-background-clip:text;background-clip:text;color:transparent}
+header .sp{flex:1}header a{color:#e9defb}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav button{border:0;background:rgba(255,255,255,.1);padding:9px 16px;border-radius:30px;font:inherit;font-weight:700;cursor:pointer;color:#e9defb;transition:.15s}
+nav button:hover{background:rgba(255,255,255,.2)}
+nav button.on{background:linear-gradient(135deg,var(--banane),var(--banane2));color:#3a2050;box-shadow:0 6px 16px rgba(255,182,39,.45)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:20px;padding:20px;max-width:1500px;margin:auto}
 @media(max-width:1000px){main{grid-template-columns:1fr}}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
-h2{margin:0 0 10px;font-size:16px}label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
-textarea,input[type=text],select,input[type=number]{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff}
+.card{background:var(--card);border:1px solid rgba(124,92,255,.25);border-radius:22px;box-shadow:var(--shadow);padding:18px;animation:pop .4s ease both}
+@keyframes pop{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+h2{margin:0 0 10px;font-size:16px;color:var(--violet)}h3{margin:14px 0 6px;font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.5px}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px;font-weight:600}
+textarea,input[type=text],select,input[type=number]{width:100%;padding:11px 13px;border:2px solid var(--line);border-radius:14px;font:inherit;background:#f6f3ff;color:var(--ink);transition:.2s}
+textarea:focus,input:focus,select:focus{outline:none;border-color:var(--violet);background:#fff;box-shadow:0 0 0 4px rgba(124,92,255,.15)}
 textarea{min-height:92px;resize:vertical}
+input[type=range]{width:100%;accent-color:var(--rose)}
 .row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:130px}
-.btn{background:var(--acc);color:#fff;border:0;padding:10px 18px;border-radius:9px;font:inherit;font-weight:600;cursor:pointer}
-.btn.sec{background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:500}.btn.sm{padding:5px 10px;font-size:13px}.btn:disabled{opacity:.5;cursor:default}
-.chk{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px;color:var(--ink)}.chk input{width:auto}
-#banner,#banner2{padding:0}#banner{margin:0 20px}#banner div,#banner2 div{margin-top:12px;padding:10px 14px;border-radius:9px;background:#fff4e5;border:1px solid #ffd59a;font-size:14px}
-#banner div.bad,#banner2 div.bad{background:#fdecea;border-color:#f5b5b0}
+.btn{background:linear-gradient(135deg,var(--violet),var(--rose));color:#fff;border:0;padding:12px 22px;border-radius:14px;font:inherit;font-weight:800;cursor:pointer;box-shadow:0 8px 18px rgba(124,92,255,.4);transition:transform .12s,filter .2s}
+.btn:hover{filter:brightness(1.07)}.btn:active{transform:scale(.97)}
+.btn.ban{background:linear-gradient(135deg,var(--banane),var(--banane2));color:#3a2050;box-shadow:0 8px 18px rgba(255,182,39,.45)}
+.btn.sec{background:#efe7ff;color:var(--ink);border:2px solid var(--line);box-shadow:none;font-weight:700}.btn.sm{padding:5px 11px;font-size:13px;border-radius:10px}.btn:disabled{opacity:.5;cursor:default}
+.chk{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px;color:var(--ink);font-weight:500}.chk input{width:auto}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:#f6f3ff;border:2px solid var(--line);border-radius:30px;padding:7px 13px;cursor:pointer;font:inherit;font-weight:600;color:var(--ink);transition:.15s}
+.chip:hover{border-color:var(--violet);transform:translateY(-1px)}
+.chip.on{background:linear-gradient(135deg,var(--violet),var(--rose));border-color:transparent;color:#fff;box-shadow:0 6px 14px rgba(124,92,255,.35)}
+.presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.preset{background:linear-gradient(135deg,#fff7d6,#ffe9f4);border:2px solid #ffe08a;border-radius:16px;padding:10px 12px;cursor:pointer;text-align:left;font:inherit;color:var(--ink);transition:.15s}
+.preset:hover{transform:translateY(-2px) rotate(-.5deg);border-color:var(--rose)}.preset b{display:block}.preset span{font-size:12px;color:var(--mut)}
+.ratio{display:flex;gap:8px;flex-wrap:wrap}
+.ratio .chip{padding:6px 12px}
+details{margin-top:12px;background:#faf8ff;border:2px dashed var(--line);border-radius:14px;padding:8px 12px}summary{cursor:pointer;font-weight:700;color:var(--violet)}
+#banner,#banner2{padding:0}#banner{margin:0 20px}#banner div,#banner2 div{margin-top:12px;padding:10px 14px;border-radius:14px;background:#fff4d6;border:1px solid #ffd666;font-size:14px}
+#banner div.bad,#banner2 div.bad{background:#ffe9ec;border-color:#ffc6cf}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
-.tile{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.tile{background:#fff;border:2px solid var(--line);border-radius:16px;overflow:hidden;transition:.15s}.tile:hover{transform:translateY(-3px);border-color:var(--violet)}
 .tile .m{aspect-ratio:1/1;background:#eee;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .tile img,.tile video{width:100%;height:100%;object-fit:cover}.tile .a{display:flex;gap:4px;flex-wrap:wrap;padding:6px}
-.job{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:10px;font-size:14px}
-.job .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.job .s{color:var(--mut);font-size:13px;margin:3px 0}
-.bar{height:6px;background:var(--line);border-radius:4px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--acc)}
+.job{background:#fff;border:2px solid var(--line);border-radius:16px;padding:10px;margin-bottom:10px;font-size:14px}
+.job .t{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.job .s{color:var(--mut);font-size:13px;margin:3px 0}
+.bar{height:8px;background:#ece5ff;border-radius:6px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--banane),var(--rose),var(--violet));border-radius:6px;transition:width .4s}
 .bar.ind i{width:35%;animation:mv 1.3s infinite ease-in-out}@keyframes mv{0%{margin-left:-35%}100%{margin-left:100%}}
-.ok{color:var(--ok)}.bad{color:var(--bad)}.thumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.thumbs img,.thumbs video{height:70px;border-radius:6px;cursor:pointer}
-.scene{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:10px}.scene b{font-size:13px;color:var(--mut)}
-#lb{position:fixed;inset:0;background:rgba(0,0,0,.82);display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;z-index:20}
-#lb img,#lb video{max-width:92vw;max-height:80vh;border-radius:8px;background:#000}
-.prev{max-height:120px;border-radius:8px;margin-top:8px;display:block}.hint{font-size:13px;color:var(--mut);margin-top:6px}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.thumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.thumbs img,.thumbs video{height:70px;border-radius:10px;cursor:pointer}
+.scene{background:#faf8ff;border:2px solid var(--line);border-radius:16px;padding:10px;margin-top:10px}.scene b{font-size:13px;color:var(--violet)}
+#lb{position:fixed;inset:0;background:rgba(10,5,30,.88);display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;z-index:20}
+#lb img,#lb video{max-width:92vw;max-height:80vh;border-radius:14px;background:#000}
+.prev{max-height:120px;border-radius:12px;margin-top:8px;display:block}.hint{font-size:13px;color:var(--mut);margin-top:6px}
+header .hint{color:#d9cdf5;margin:0}
+#diag{margin:10px 20px 0;font-size:14px;color:#fff}#diag button{border:0;border-radius:30px;padding:6px 14px;font-weight:700;cursor:pointer;background:rgba(255,255,255,.15);color:#fff}
+#diag pre,#diag div{color:#fff}
 </style>
 </head>
 <body>
 <header>
-  <b>RYME AI <span style="color:var(--acc)">Atelier</span></b>
+  <span class="mascotte">🍌</span><b>RYME AI Atelier</b>
   <nav id="nav"></nav>
   <span class="sp"></span>
   <span id="gpu" class="hint"></span>
@@ -48,7 +73,7 @@ textarea{min-height:92px;resize:vertical}
 </header>
 <div id="banner"></div>
 <div id="banner2" style="margin:0 20px"></div>
-<div id="diag" style="margin:8px 20px 0;font-size:14px"><button id="diagbtn">Tester ComfyUI</button> <span id="diagout"></span></div>
+<div id="diag" style="margin:8px 20px 0;font-size:14px"><button id="diagbtn">Tester le moteur</button> <span id="diagout"></span></div>
 <main>
   <section id="view"></section>
   <aside><div class="card"><h2>Créations en cours</h2><div id="jobs"></div></div></aside>
@@ -61,15 +86,22 @@ function h(tag,attrs,...kids){const e=document.createElement(tag);for(const k in
  for(const c of kids.flat())if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(c));return e}
 async function api(path,body){const r=await fetch(path,body===undefined?{}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
  let d={};try{d=await r.json()}catch(e){}if(!r.ok)throw new Error(typeof d.detail==="string"?d.detail:"Erreur "+r.status);return d}
-const TABS=[["image","Image"],["video","Vidéo"],["film","Film"],["retouche","Retouche"],["biblio","Bibliothèque"]];
-let tab="image",ST={},JOBS=[],LIB=[],picked=null,filmScenes=[];
-const state={image:{prompt:"",aspect:"1:1",quality:"standard",count:1,enhance:true},video:{prompt:"",aspect:"16:9",seconds:5,enhance:true,first:true,image:""},
- film:{idea:"",n:4,title:"film",aspect:"16:9",seconds:5,voice:"femme",subs:true},retouche:{prompt:"",image:""}};
-const ASP=[["1:1","Carré 1:1"],["16:9","Paysage 16:9"],["9:16","Portrait 9:16 (réseaux)"],["4:3","4:3"],["3:4","3:4"],["21:9","Cinéma 21:9"]];
-function sel(opts,val,on){const s=h("select",{onchange:e=>on(e.target.value)},opts.map(([v,t])=>h("option",{value:v,selected:String(v)===String(val)},t)));return s}
+const TABS=[["image","🎨 Image"],["video","🎬 Vidéo"],["film","🍿 Film"],["retouche","✨ Retouche"],["biblio","🖼️ Bibliothèque"]];
+let tab="image",ST={},CAT={styles:[],presets:[],transitions:[],moods:[],aspects:[],kb:[]},JOBS=[],LIB=[],filmScenes=[];
+const state={image:{prompt:"",aspect:"1:1",quality:"standard",count:1,enhance:true,style:"",negative:"",seed:""},
+ video:{prompt:"",aspect:"16:9",seconds:3,enhance:true,motion:"auto",image:"",style:"",kb:"",seed:""},
+ film:{idea:"",n:4,title:"film",aspect:"16:9",seconds:5,voice:"femme",subs:true,style:"",transition:"fade",mood:"",motion:"images",seed:""},
+ retouche:{prompt:"",image:"",strength:0.6,style:""}};
+const ASP=[["1:1","⬜ Carré 1:1"],["16:9","🖥️ Paysage 16:9"],["9:16","📱 Portrait 9:16"],["4:3","4:3"],["3:4","3:4"],["21:9","🎞️ Cinéma 21:9"]];
+const TRN={fade:"Fondu",fadeblack:"Fondu noir",fadewhite:"Fondu blanc",dissolve:"Dissolution",wipeleft:"Balayage",slideleft:"Glissement",circleopen:"Cercle",radial:"Radial",pixelize:"Pixels"};
+const MOOD={"":"Sans musique",ambient:"🌌 Ambiance",uplifting:"🌞 Joyeuse",epic:"⚔️ Épique",calme:"🌿 Calme"};
+const KB={"":"Auto",in:"Zoom avant",out:"Zoom arrière",pan_right:"Panoramique →",pan_left:"Panoramique ←"};
+function sel(opts,val,on){return h("select",{onchange:e=>on(e.target.value)},opts.map(([v,t])=>h("option",{value:v,selected:String(v)===String(val)},t)))}
 function field(lbl,el){return h("div",null,h("label",null,lbl),el)}
-function ta(st,k,ph){return h("textarea",{placeholder:ph,oninput:e=>st[k]=e.target.value},)}
+function ta(st,k,ph){return h("textarea",{placeholder:ph,oninput:e=>st[k]=e.target.value})}
 function setVal(el,v){el.value=v;return el}
+function chips(opts,val,on){const box=h("div",{class:"chips"});const draw=()=>box.replaceChildren(...opts.map(([v,t])=>h("button",{type:"button",class:"chip"+(String(v)===String(val)?" on":""),onclick:()=>{val=v;on(v);draw()}},t)));draw();return box}
+function styleChips(st){return h("div",null,h("h3",null,"Style artistique"),chips([["","🎯 Aucun"],...CAT.styles.map(x=>[x.id,(x.emoji||"")+" "+x.label])],st.style,v=>st.style=v))}
 function toast(msg,bad){const b=$("#banner2");const d=h("div",{class:bad?"bad":""},msg);b.append(d);setTimeout(()=>d.remove(),bad?9000:4000)}
 async function upload(file){if(!file)return null;const b=await new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(",")[1]);r.onerror=ko;r.readAsDataURL(file)});
  return (await api("/api/media/upload",{name:file.name,data:b})).name}
@@ -77,41 +109,54 @@ function imgPicker(st,k,label){const box=h("div"),pv=h("div");
  const draw=()=>{pv.replaceChildren();if(st[k])pv.append(h("img",{class:"prev",src:"/files/media/"+st[k]}),h("button",{class:"btn sec sm",onclick:()=>{st[k]="";draw()}},"Retirer"))};
  const inp=h("input",{type:"file",accept:"image/png,image/jpeg,image/webp",onchange:async e=>{try{st[k]=await upload(e.target.files[0]);draw()}catch(x){toast(x.message,1)}}});
  box.append(h("label",null,label),inp,h("div",{class:"hint"},"ou choisissez une image dans la Bibliothèque (boutons « Retoucher » ou « Animer »)."),pv);draw();box.redraw=draw;return box}
-async function submit(kind,params,title){try{const j=await api("/api/media/submit",{kind,params,title});toast("Création lancée — suivez-la à droite.");refreshJobs()}catch(e){toast(e.message,1)}}
+async function submit(kind,params,title){try{await api("/api/media/submit",{kind,params,title});toast("🚀 Création lancée — suivez-la à droite.");refreshJobs()}catch(e){toast(e.message,1)}}
+const seedF=st=>field("Graine (facultatif : même nombre = même image)",h("input",{type:"number",placeholder:"aléatoire",value:st.seed,oninput:e=>st.seed=e.target.value}));
+const enh=st=>h("label",{class:"chk"},h("input",{type:"checkbox",checked:st.enhance,onchange:e=>st.enhance=e.target.checked}),"✍️ L'IA enrichit ma description (recommandé)");
 
 const VIEWS={
-image(){const s=state.image,t=ta(s,"prompt","Décrivez l'image : sujet, lieu, lumière, style… (en français)");t.value=s.prompt;
- return h("div",{class:"card"},h("h2","Créer une image à partir d'un texte"),t,
-  h("div",{class:"row"},field("Format",sel(ASP,s.aspect,v=>s.aspect=v)),field("Qualité",sel([["rapide","Rapide"],["standard","Standard"],["haute","Haute (plus lent)"]],s.quality,v=>s.quality=v)),
-   field("Nombre",sel([1,2,3,4].map(n=>[n,n]),s.count,v=>s.count=+v))),
-  h("label",{class:"chk"},h("input",{type:"checkbox",checked:s.enhance,onchange:e=>s.enhance=e.target.checked}),"L'IA enrichit ma description (recommandé)"),
-  h("p",null,h("button",{class:"btn",onclick:()=>submit("image",{prompt:s.prompt,aspect:s.aspect,quality:s.quality,count:s.count,enhance:s.enhance})},"Créer l'image")))},
-video(){const s=state.video,t=ta(s,"prompt","Décrivez la scène et le mouvement : « un renard court dans la neige, caméra qui suit »");t.value=s.prompt;const pk=imgPicker(s,"image","Image de départ (facultatif : pour animer une image)");
- return h("div",{class:"card"},h("h2","Créer une vidéo à partir d'un texte (ou d'une image)"),t,
-  h("div",{class:"row"},field("Format",sel(ASP.slice(0,3),s.aspect,v=>s.aspect=v)),field("Durée (secondes)",h("input",{type:"number",min:2,max:10,value:s.seconds,onchange:e=>s.seconds=+e.target.value}))),
-  pk,h("label",{class:"chk"},h("input",{type:"checkbox",checked:s.enhance,onchange:e=>s.enhance=e.target.checked}),"L'IA enrichit ma description"),
-  h("label",{class:"chk"},h("input",{type:"checkbox",checked:s.first,onchange:e=>s.first=e.target.checked}),"Créer d'abord une image puis l'animer (plus fidèle)"),
-  h("div",{class:"hint"},"Une vidéo prend de quelques minutes à plus de 15 minutes selon la carte. Vous pouvez continuer à travailler."),
-  h("p",null,h("button",{class:"btn",onclick:()=>submit("video",{prompt:s.prompt,aspect:s.aspect,seconds:s.seconds,enhance:s.enhance,image_first:s.first,image:s.image})},"Créer la vidéo")))},
-film(){const s=state.film,box=h("div",{class:"card"},h("h2","Créer un film complet (plans + voix + sous-titres)"));
+image(){const s=state.image,t=ta(s,"prompt","Décrivez l'image : sujet, lieu, lumière… (en français)");t.value=s.prompt;
+ return h("div",{class:"card"},h("h2",null,"🎨 Créer une image à partir d'un texte"),t,
+  h("h3",null,"Format"),h("div",{class:"ratio"},chips(ASP,s.aspect,v=>s.aspect=v)),styleChips(s),
+  h("div",{class:"row"},field("Qualité",sel([["rapide","⚡ Rapide"],["standard","Standard"],["haute","💎 Haute (plus lent)"]],s.quality,v=>s.quality=v)),
+   field("Nombre d'images",sel([1,2,3,4].map(n=>[n,n]),s.count,v=>s.count=+v))),
+  enh(s),
+  h("details",null,h("summary",null,"Options avancées"),field("À éviter dans l'image (anglais conseillé)",setVal(h("input",{type:"text",oninput:e=>s.negative=e.target.value}),s.negative)),seedF(s)),
+  h("p",null,h("button",{class:"btn ban",onclick:()=>submit("image",{prompt:s.prompt,aspect:s.aspect,quality:s.quality,count:s.count,enhance:s.enhance,style:s.style,negative:s.negative,seed:s.seed})},"🎨 Créer l'image")))},
+video(){const s=state.video,t=ta(s,"prompt","Décrivez la scène et le mouvement : « un renard court dans la neige »");t.value=s.prompt;const pk=imgPicker(s,"image","Image de départ (facultatif : pour animer votre image)");
+ return h("div",{class:"card"},h("h2",null,"🎬 Créer une vidéo"),t,
+  h("h3",null,"Format"),chips(ASP.slice(0,3),s.aspect,v=>s.aspect=v),styleChips(s),
+  h("h3",null,"Type d'animation"),chips([["auto","✨ Automatique"],["ia","🤖 Animation par IA (3 s)"],["images","🖼️ Image animée (zoom)"]],s.motion,v=>s.motion=v),
+  h("div",{class:"row"},field("Durée (secondes)",h("input",{type:"number",min:2,max:10,value:s.seconds,onchange:e=>s.seconds=+e.target.value})),field("Mouvement de caméra (image animée)",sel(Object.entries(KB),s.kb,v=>s.kb=v))),
+  pk,enh(s),h("details",null,h("summary",null,"Options avancées"),seedF(s)),
+  h("div",{class:"hint"},"L'animation par IA dure environ 3 secondes (qualité Stable Diffusion + AnimateDiff). Pour plus long, utilisez « Image animée » ou le Film."),
+  h("p",null,h("button",{class:"btn ban",onclick:()=>submit("video",{prompt:s.prompt,aspect:s.aspect,seconds:s.seconds,enhance:s.enhance,motion:s.motion,image:s.image,style:s.style,kb:s.kb,seed:s.seed})},"🎬 Créer la vidéo")))},
+film(){const s=state.film,box=h("div",{class:"card"},h("h2",null,"🍿 Créer un film complet (plans + voix + musique + sous-titres)"));
  const idea=ta(s,"idea","Racontez votre film en quelques phrases (en français)");idea.value=s.idea;
- const list=h("div");const draw=()=>{list.replaceChildren(...filmScenes.map((sc,i)=>h("div",{class:"scene"},h("b",null,"Plan "+(i+1)),
+ const list=h("div");const draw=()=>{list.replaceChildren(...filmScenes.map((sc,i)=>h("div",{class:"scene"},h("b",null,"🎞️ Plan "+(i+1)),
    field("Image/mouvement (anglais conseillé)",setVal(h("textarea",{oninput:e=>sc.prompt=e.target.value}),sc.prompt)),
    field("Voix off (français)",setVal(h("input",{type:"text",oninput:e=>sc.narration=e.target.value}),sc.narration||"")),
    h("button",{class:"btn sec sm",onclick:()=>{filmScenes.splice(i,1);draw()}},"Supprimer ce plan"))))};draw();
- const plan=async b=>{b.disabled=true;b.textContent="Écriture du scénario…";try{const d=await api("/api/media/plan",{idea:s.idea,scenes:s.n});filmScenes=d.scenes;s.title=d.title||"film";draw()}catch(e){toast(e.message,1)}b.disabled=false;b.textContent="Écrire le scénario"};
- box.append(idea,h("div",{class:"row"},field("Nombre de plans",h("input",{type:"number",min:1,max:8,value:s.n,onchange:e=>s.n=+e.target.value})),field("Format",sel(ASP.slice(0,3),s.aspect,v=>s.aspect=v)),
-   field("Secondes par plan",h("input",{type:"number",min:2,max:8,value:s.seconds,onchange:e=>s.seconds=+e.target.value})),
-   field("Voix",sel([["femme","Femme"],["homme","Homme"],...(ST.voices||[]).map(v=>["clone:"+v,"Voix clonée : "+v]),["aucune","Sans voix"]],s.voice,v=>s.voice=v))),
-  h("label",{class:"chk"},h("input",{type:"checkbox",checked:s.subs,onchange:e=>s.subs=e.target.checked}),"Sous-titres incrustés"),
-  h("p",null,h("button",{class:"btn sec",onclick:e=>plan(e.target)},"Écrire le scénario"),h("button",{class:"btn sec",style:"margin-left:8px",onclick:()=>{filmScenes.push({prompt:"",narration:""});draw()}},"+ Ajouter un plan")),list,
-  h("p",null,h("button",{class:"btn",onclick:()=>submit("film",{title:s.title,scenes:filmScenes,aspect:s.aspect,seconds:s.seconds,voice:s.voice,subtitles:s.subs},s.title)},"Créer le film")),
-  h("div",{class:"hint"},"Chaque plan = une image puis une vidéo ; le montage (fondus, voix, sous-titres) est fait automatiquement. Comptez plusieurs minutes par plan."));return box},
+ const plan=async b=>{b.disabled=true;b.textContent="Écriture du scénario…";try{const d=await api("/api/media/plan",{idea:s.idea,scenes:s.n});filmScenes=d.scenes;s.title=d.title||"film";draw()}catch(e){toast(e.message,1)}b.disabled=false;b.textContent="📝 Écrire le scénario"};
+ const pre=h("div",{class:"presets"},CAT.presets.map(p=>h("button",{class:"preset",onclick:()=>{s.idea=p.topic;s.n=p.n_scenes;s.style=p.style||"";s.transition=p.transition||"fade";s.mood=p.music_mood||"";show("film")}},h("b",null,(p.emoji||"")+" "+p.name),h("span",null,p.description||""))));
+ box.append(h("h3",null,"Préréglages (un clic remplit tout)"),pre,h("h3",null,"Votre histoire"),idea,
+  h("div",{class:"row"},field("Nombre de plans",h("input",{type:"number",min:1,max:8,value:s.n,onchange:e=>s.n=+e.target.value})),
+   field("Secondes par plan",h("input",{type:"number",min:2,max:8,value:s.seconds,onchange:e=>s.seconds=+e.target.value}))),
+  h("h3",null,"Format"),chips(ASP.slice(0,3),s.aspect,v=>s.aspect=v),styleChips(s),
+  h("h3",null,"Transition entre les plans"),chips(CAT.transitions.map(t=>[t,TRN[t]||t]),s.transition,v=>s.transition=v),
+  h("h3",null,"Musique de fond"),chips(Object.entries(MOOD),s.mood,v=>s.mood=v),
+  h("h3",null,"Animation des plans"),chips([["images","🖼️ Images animées (rapide)"],["ia","🤖 Clips IA (lent, 3 s)"]],s.motion,v=>s.motion=v),
+  field("Voix",sel([["femme","👩 Femme"],["homme","👨 Homme"],...(ST.voices||[]).map(v=>["clone:"+v,"🎙️ Voix clonée : "+v]),["aucune","🔇 Sans voix"]],s.voice,v=>s.voice=v)),
+  h("label",{class:"chk"},h("input",{type:"checkbox",checked:s.subs,onchange:e=>s.subs=e.target.checked}),"💬 Sous-titres incrustés"),
+  h("details",null,h("summary",null,"Options avancées"),seedF(s)),
+  h("p",null,h("button",{class:"btn sec",onclick:e=>plan(e.target)},"📝 Écrire le scénario"),h("button",{class:"btn sec",style:"margin-left:8px",onclick:()=>{filmScenes.push({prompt:"",narration:""});draw()}},"+ Ajouter un plan")),list,
+  h("p",null,h("button",{class:"btn ban",onclick:()=>submit("film",{title:s.title,scenes:filmScenes,aspect:s.aspect,seconds:s.seconds,voice:s.voice,subtitles:s.subs,style:s.style,transition:s.transition,music:s.mood?"mood:"+s.mood:"",motion:s.motion,seed:s.seed},s.title)},"🍿 Créer le film")),
+  h("div",{class:"hint"},"Chaque plan = une image (ou un clip IA) ; le montage (transitions, voix, musique, sous-titres) est fait automatiquement."));return box},
 retouche(){const s=state.retouche,t=ta(s,"prompt","Que faut-il changer ? « mets un ciel de coucher de soleil », « enlève le chapeau »…");t.value=s.prompt;const pk=imgPicker(s,"image","Image à retoucher");
- return h("div",{class:"card"},h("h2","Retoucher ou agrandir une image"),pk,t,
-  h("p",null,h("button",{class:"btn",onclick:()=>submit("edit",{prompt:s.prompt,image:s.image,enhance:true})},"Retoucher"),
-   h("button",{class:"btn sec",style:"margin-left:8px",onclick:()=>submit("upscale",{image:s.image})},"Agrandir x2 (plus net)")))},
-biblio(){const g=h("div",{class:"grid"}),c=h("div",{class:"card"},h("h2","Bibliothèque"),g);
+ return h("div",{class:"card"},h("h2",null,"✨ Retoucher ou agrandir une image"),pk,t,styleChips(s),
+  field("Force du changement : "+Math.round(s.strength*100)+" % (faible = proche de l'original)",h("input",{type:"range",min:20,max:95,value:s.strength*100,oninput:e=>{s.strength=e.target.value/100;e.target.previousSibling.textContent="Force du changement : "+e.target.value+" % (faible = proche de l'original)"}})),
+  h("p",null,h("button",{class:"btn ban",onclick:()=>submit("edit",{prompt:s.prompt,image:s.image,enhance:true,strength:s.strength,style:s.style})},"✨ Retoucher"),
+   h("button",{class:"btn sec",style:"margin-left:8px",onclick:()=>submit("upscale",{image:s.image})},"🔍 Agrandir x2 (plus net)")))},
+biblio(){const g=h("div",{class:"grid"}),c=h("div",{class:"card"},h("h2",null,"🖼️ Bibliothèque"),g);
  if(!LIB.length)g.replaceWith(h("p",{class:"hint"},"Rien pour l'instant : vos créations apparaîtront ici."));
  for(const it of LIB){const m=it.kind==="video"?h("video",{src:it.url,muted:true,preload:"metadata"}):h("img",{src:it.url,loading:"lazy"});
   g.append(h("div",{class:"tile"},h("div",{class:"m",onclick:()=>openLb(it)},m),h("div",{class:"a"},
@@ -146,17 +191,17 @@ async function runDiag(){const o=$("#diagout");o.textContent="Vérification…";
   else if(r.log_tail)o.append(h("pre",{style:"white-space:pre-wrap;font-size:12px;max-height:160px;overflow:auto"},r.log_tail))
  }catch(e){o.textContent="Diagnostic impossible : "+e.message}}
 async function refreshStatus(){try{ST=await api("/api/media/status")}catch(e){return}
- $("#gpu").textContent=ST.cpu?"Mode processeur (sans carte graphique) · vidéo : images animées":ST.vram_gb?`Carte graphique : ${ST.vram_gb} Go · vidéo : ${ST.video_mode==="pro"?"IA Pro":ST.video_mode==="standard"?"IA standard":"images animées"}`:"Carte graphique non détectée";
+ $("#gpu").textContent=ST.cuda?`🟢 ${ST.gpu||"Carte graphique"} · ${ST.vram_gb} Go · vidéo : ${ST.video_mode==="ia"?"IA (AnimateDiff)":"images animées"}`:"🟡 Mode processeur (sans carte graphique) · plus lent";
  const b=$("#banner");b.replaceChildren();const add=(m,bad)=>b.append(h("div",{class:bad?"bad":""},m));
- if(!ST.comfy)add("Le moteur de création (ComfyUI) ne répond pas. Attendez 1 à 2 minutes au premier démarrage ; sinon fermez RYME AI et relancez-le avec LANCER_RYME_AI.bat.",1);
- const R=ST.ready||{};if(!R.image)add("Modèles d'images manquants. Relancez INSTALLER_RYME_AI.bat (ou INSTALLER_RYME_AI_COMPACT.bat) pour les télécharger (reprise automatique si interrompu).");
- else if(ST.cpu)add("Mode processeur : une image prend de 1 à 5 minutes selon l'ordinateur (format 512 pixels, Stable Diffusion 1.5). Les vidéos et les films sont des images animées (zoom, panoramique) avec voix et sous-titres. La retouche refait l'image d'après votre photo : la ressemblance n'est que partielle.");
- else if(ST.video_mode==="images")add("Édition Compact : les vidéos et les plans des films sont des images créées par l'IA puis animées (zoom, panoramique), avec voix et sous-titres. La génération vidéo par IA demande l'édition complète.");
- else if(!R.video)add("Modèles vidéo manquants. Relancez INSTALLER_RYME_AI.bat pour les télécharger.");
+ if(!ST.libs)add("Le moteur de création (PyTorch) n'est pas installé. Double-cliquez sur INSTALLER_REPARER.bat.",1);
+ else if(!ST.cuda)add("Carte graphique NVIDIA non utilisée par PyTorch : lancez INSTALLER_REPARER.bat (pilote + CUDA), puis redémarrez le PC. En attendant, tout fonctionne par le processeur, très lentement.");
+ const R=ST.ready||{};if(ST.libs&&!R.image)add("Modèle d'images pas encore téléchargé ("+(ST.missing_image||[]).join(", ")+"). Relancez INSTALLER_REPARER.bat : le téléchargement reprend tout seul.");
+ else if(ST.libs&&ST.video_mode==="images")add("Animation par IA non installée : les vidéos et les plans des films sont des images animées (zoom, panoramique). INSTALLER_REPARER.bat télécharge AnimateDiff.");
  if(!ST.ffmpeg)add("ffmpeg est introuvable : le montage de films ne fonctionnera pas (INSTALLER_RYME_AI.bat l'installe).");
  }
+async function loadCat(){try{CAT=await api("/api/media/catalog");show(tab)}catch(e){}}
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeLb()});
-$("#diagbtn").addEventListener("click",runDiag);show("image");refreshStatus();refreshLib();refreshJobs();
+$("#diagbtn").addEventListener("click",runDiag);show("image");loadCat();refreshStatus();refreshLib();refreshJobs();
 setInterval(refreshJobs,2000);setInterval(refreshStatus,15000);
 </script>
 </body>

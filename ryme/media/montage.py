@@ -67,7 +67,10 @@ def _encoders():
     return [("h264_nvenc", nv), ("libx264", cpu)]
 
 
-def assemble(scenes, out, size=(1280, 720), fps=24, transition=0.5, subtitles=True, music=None, music_volume=0.12):
+XFADES = ("fade", "fadeblack", "fadewhite", "dissolve", "wipeleft", "slideleft", "circleopen", "radial", "pixelize")
+
+
+def assemble(scenes, out, size=(1280, 720), fps=24, transition=0.5, subtitles=True, music=None, music_volume=0.12, xfade="fade"):
     """scenes = [{"video": chemin, "audio": chemin|None, "text": str|None}].
     Chaque plan est prolongé (dernière image figée) si la voix off est plus longue que lui.
     Renvoie {"path", "duration", "subtitles", "encoder"}."""
@@ -96,7 +99,7 @@ def assemble(scenes, out, size=(1280, 720), fps=24, transition=0.5, subtitles=Tr
     last = "v0"
     for i in range(1, n):
         off = starts[i]
-        filt.append(f"[{last}][v{i}]xfade=transition=fade:duration={T:.3f}:offset={off:.3f}[x{i}]")
+        filt.append(f"[{last}][v{i}]xfade=transition={xfade if xfade in XFADES else 'fade'}:duration={T:.3f}:offset={off:.3f}[x{i}]")
         last = f"x{i}"
     cues = []
     a_labels, k = [], n

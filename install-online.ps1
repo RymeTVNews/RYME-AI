@@ -22,6 +22,6 @@ Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
 Write-Host (">> Fichiers copies dans " + $target) -ForegroundColor Cyan
 
 Set-Location $target
-$extra = @(); if ($env:RYME_COMPACT -eq "1") { $extra = @("-Compact") }
+$extra = @(); if ($env:RYME_COMPACT -eq "1") { $extra = @("-SansVideo") }
 if ($env:RYME_CPU -eq "1") { $extra = @("-Cpu") }
 powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $target "install.ps1") @extra

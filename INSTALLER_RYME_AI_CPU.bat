@@ -1,10 +1,8 @@
 @echo off
-title Installation de RYME AI PROCESSEUR (sans carte graphique)
+title Installation de RYME AI CPU
 cd /d "%~dp0"
 echo.
-echo  Installation de RYME AI - edition PROCESSEUR (PC sans carte NVIDIA).
-echo  Images par IA (Stable Diffusion 1.5), retouche, films en images animees avec voix et sous-titres.
-echo  Environ 17 Go sur le disque. Chaque image prend quelques minutes.
+echo  Installation de RYME AI CPU (PC sans carte NVIDIA) : plus lent, images et films en images animees.
 echo.
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0install.ps1" -Cpu %*
 echo.

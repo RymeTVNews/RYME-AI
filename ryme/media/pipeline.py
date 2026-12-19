@@ -4,14 +4,13 @@ import time
 import unicodedata
 from pathlib import Path
 from .. import config, tts, voice_clone
-from . import enhance, models as M, montage, storyboard, workflows as W
-from . import diagnostic
-from .comfy_client import ComfyClient, ComfyError, Cancelled
+from . import enhance, models as M, montage, music, presets, sizes, storyboard, styles
+from .engine import Cancelled, EngineError, NEG_IMAGE, engine, long_side
 from .jobs import JobManager
 
 UPLOADS = config.MEDIA_DIR / "uploads"
 UPLOADS.mkdir(parents=True, exist_ok=True)
-client = ComfyClient()
+client = engine   # nom conservé : le moteur de création (anciennement ComfyUI)
 
 
 def slug(text: str, ext: str) -> str:
@@ -32,40 +31,26 @@ def media_path(name: str) -> Path:
 def _need(feature):
     miss = M.missing(feature)
     if miss:
-        raise ComfyError("Modèles manquants : " + ", ".join(Path(x).name for x in miss[:4]) +
-                         (" …" if len(miss) > 4 else "") + ". Relancez INSTALLER_RYME_AI.bat pour les télécharger.")
+        raise EngineError("Modèle pas encore téléchargé : " + ", ".join(miss[:3]) + ". Relancez INSTALLER_REPARER.bat (téléchargement automatique).")
 
 
-def _ready(ctl, feature):
-    if not client.alive():
-        raise ComfyError(diagnostic.down_message())
-    _need(feature)
-
-
-def _tick(ctl, label, step=0, steps=1):
-    def cb(state, pos, elapsed):
-        if state == "pending":
-            ctl.progress(f"{label} — en attente ({pos} avant)")
-        else:
-            m, s = divmod(int(elapsed), 60)
-            ctl.progress(f"{label} — calcul en cours ({m} min {s:02d} s)" if m else f"{label} — calcul en cours ({s} s)",
-                         100 * step / steps)
+def _prog(ctl, label, i=0, n=1):
+    """Rappel de progression du moteur -> message + pourcentage de la tâche."""
+    def cb(what, frac):
+        pre = f"{label} " if label else ""
+        ctl.progress(f"{pre}— calcul en cours ({int(frac * 100)} %)", 100 * (i + frac) / n)
     return cb
 
 
 def _prompt(p, kind, ctl):
     text = (p.get("prompt") or "").strip()
     if not text:
-        raise ComfyError("La description est vide.")
+        raise EngineError("La description est vide.")
     if p.get("enhance", True):
         ctl.progress("Rédaction de la description détaillée…")
         text = enhance.enhance(kind, text)
+    text, _ = styles.apply_style(text, p.get("style"))
     return text
-
-
-def _upload(name, ctl):
-    p = media_path(name)
-    return client.upload_image(p.read_bytes(), p.name)
 
 
 def _save(ctl, data: bytes, name: str, kind: str):
@@ -75,109 +60,82 @@ def _save(ctl, data: bytes, name: str, kind: str):
 
 def run_image(job, ctl):
     p = job["params"]
-    _ready(ctl, M.image_feature())
+    _need("image")
     text = _prompt(p, "image", ctl)
     job["params"]["final_prompt"] = text
     enhance.release_gpu()
-    w, h = W.size_for(p.get("aspect", "1:1"), W.long_side(p.get("quality", "standard")), 16)
+    L = long_side(p.get("quality", "standard"))
+    w, h = sizes.size_for(p.get("aspect", "1:1"), L, 8)
     n = max(1, min(4, int(p.get("count", 1))))
     for i in range(n):
-        wf, out = W.image(text, w, h, seed=p.get("seed") if n == 1 else None)
-        for fn, data in client.run(wf, out, _tick(ctl, f"Image {i + 1}/{n}", i, n), ctl.cancelled):
-            _save(ctl, data, slug(p["prompt"], "png"), "image")
+        if ctl.cancelled():
+            raise Cancelled()
+        data = client.image(text, w, h, seed=(p.get("seed") + i) if p.get("seed") is not None else None, negative=p.get("negative") or NEG_IMAGE,
+                            progress=_prog(ctl, f"Image {i + 1}/{n}", i, n), cancelled=ctl.cancelled, quality=p.get("quality", "standard"))
+        _save(ctl, data, slug(p["prompt"], "png"), "image")
 
 
 def run_edit(job, ctl):
     p = job["params"]
-    _ready(ctl, M.edit_feature())
+    _need("edit")
     text = _prompt(p, "edit", ctl)
     enhance.release_gpu()
-    img = _upload(p.get("image", ""), ctl)
-    wf, out = W.edit_image(text, img, p.get("seed"))
-    for fn, data in client.run(wf, out, _tick(ctl, "Retouche"), ctl.cancelled):
-        _save(ctl, data, slug("retouche-" + p.get("prompt", ""), "png"), "image")
+    src = media_path(p.get("image", "")).read_bytes()
+    data = client.edit(text, src, p.get("seed"), strength=float(p.get("strength", 0.6)), progress=_prog(ctl, "Retouche"), cancelled=ctl.cancelled)
+    _save(ctl, data, slug("retouche-" + p.get("prompt", ""), "png"), "image")
 
 
 def run_upscale(job, ctl):
     p = job["params"]
-    _ready(ctl, "upscale")
-    img = _upload(p.get("image", ""), ctl)
-    wf, out = W.upscale(img)
-    for fn, data in client.run(wf, out, _tick(ctl, "Agrandissement"), ctl.cancelled):
-        _save(ctl, data, slug("agrandi", "png"), "image")
+    ctl.progress("Agrandissement…", 30)
+    data = client.upscale(media_path(p.get("image", "")).read_bytes(), int(p.get("factor", 2)))
+    _save(ctl, data, slug("agrandi", "png"), "image")
 
 
-def _tier(p):
-    """'pro', 'standard' ou 'images' (édition Compact : images animées, sans modèle vidéo)."""
-    if p.get("tier") == "images":
-        return "images"
-    return M.video_mode()
-
-
-def _ready_video(ctl, tier):
-    _ready(ctl, M.image_feature() if tier == "images" else W.feature_for_video(tier))
-
-
-def animate(png: Path, aspect, seconds, i, out: Path):
+def animate(png: Path, aspect, seconds, i, out: Path, mode=None):
     """Image fixe -> petit film (zoom ou panoramique lent, différent d'un plan à l'autre)."""
-    montage.ken_burns(png, out, seconds, W.size_for(aspect, 1280, 2), 24, montage.KB_MODES[i % len(montage.KB_MODES)])
-
-
-def make_clip(prompt, aspect, seconds, seed, image_file, tier, ctl, label, step=0, steps=1):
-    """Une vidéo ; renvoie les octets du MP4."""
-    wf, out = W.video(prompt, aspect, seconds, seed, image_file, tier)
-    return client.run(wf, out, _tick(ctl, label, step, steps), ctl.cancelled)[0][1]
+    montage.ken_burns(png, out, seconds, sizes.size_for(aspect, 1280, 2), 24, mode or montage.KB_MODES[i % len(montage.KB_MODES)])
 
 
 def run_video(job, ctl):
     p = job["params"]
-    tier = _tier(p)
-    _ready_video(ctl, tier)
-    seconds = max(2, min(10 if tier != "pro" else 8, float(p.get("seconds", 5))))
+    mode = p.get("motion", "auto")
+    ia = (mode == "ia" or (mode == "auto" and M.video_mode() == "ia")) and not p.get("image")
+    seconds = max(2, min(3 if ia else 10, float(p.get("seconds", 3 if ia else 5))))
     text = _prompt(p, "video", ctl)
     job["params"]["final_prompt"] = text
     enhance.release_gpu()
-    if tier == "images":   # édition Compact : une image puis une animation (zoom / panoramique)
-        if p.get("image"):
-            src = media_path(p["image"])
-        else:
-            w, h = W.size_for(p.get("aspect", "16:9"), W.long_side(still=True), 16)
-            wf, out = W.image(text, w, h, seed=p.get("seed"))
-            data = client.run(wf, out, _tick(ctl, "Image", 0, 2), ctl.cancelled)[0][1]
-            src = UPLOADS / slug("depart", "png")
-            src.write_bytes(data)
-        name = slug(p["prompt"], "mp4")
-        ctl.progress("Animation de l'image…", 90)
-        animate(src, p.get("aspect", "16:9"), seconds, 0, config.MEDIA_DIR / name)
-        ctl.add_file(name, "video")
+    name = slug(p["prompt"], "mp4")
+    if ia:   # vraie animation par IA (AnimateDiff)
+        _need("video")
+        data = client.video(text, p.get("aspect", "16:9"), seconds, p.get("seed"), progress=_prog(ctl, "Vidéo"), cancelled=ctl.cancelled)
+        _save(ctl, data, name, "video")
         return
-    img_file = _upload(p["image"], ctl) if p.get("image") else None
-    steps = 1
-    if not img_file and p.get("image_first"):   # image d'abord (plus fidèle), puis animation
-        _ready(ctl, M.image_feature())
-        steps = 2
-        w, h = W.size_for(p.get("aspect", "16:9"), W.long_side(still=True), 16)
-        wf, out = W.image(text, w, h)
-        data = client.run(wf, out, _tick(ctl, "Image de départ", 0, 2), ctl.cancelled)[0][1]
-        nm = slug("depart", "png")
-        (UPLOADS / nm).write_bytes(data)
-        img_file = client.upload_image(data, nm)
-    data = make_clip(text, p.get("aspect", "16:9"), seconds, p.get("seed"), img_file, tier, ctl, "Vidéo", steps - 1, steps)
-    _save(ctl, data, slug(p["prompt"], "mp4"), "video")
+    # image animée (zoom / panoramique) : à partir de votre image, ou d'une image créée d'après la description
+    if p.get("image"):
+        src = media_path(p["image"])
+    else:
+        _need("image")
+        w, h = sizes.size_for(p.get("aspect", "16:9"), long_side(still=True), 8)
+        data = client.image(text, w, h, seed=p.get("seed"), progress=_prog(ctl, "Image de départ", 0, 2), cancelled=ctl.cancelled)
+        src = UPLOADS / slug("depart", "png")
+        src.write_bytes(data)
+    ctl.progress("Animation de l'image…", 90)
+    animate(src, p.get("aspect", "16:9"), seconds, 0, config.MEDIA_DIR / name, p.get("kb") if p.get("kb") in montage.KB_MODES else None)
+    ctl.add_file(name, "video")
 
 
 def run_film(job, ctl):
-    """Film complet : plans -> image -> vidéo -> voix off -> montage."""
+    """Film complet : plans -> images (ou clips IA) -> voix off -> montage."""
     p = job["params"]
-    tier = _tier(p)
     scenes = p.get("scenes") or []
     if not scenes:
-        raise ComfyError("Le scénario est vide.")
-    _ready(ctl, M.image_feature())
-    _ready_video(ctl, tier)
+        raise EngineError("Le scénario est vide.")
+    ia = p.get("motion") == "ia" and M.video_ready()
+    _need("video" if ia else "image")
     enhance.release_gpu()
     aspect = p.get("aspect", "16:9")
-    seconds = max(2, min(8, float(p.get("seconds", 5))))
+    seconds = 3.0 if ia else max(2, min(8, float(p.get("seconds", 5))))
     voice = p.get("voice", "femme")
     cloned = voice.startswith("clone:")
     use_voice = cloned or (voice in ("femme", "homme") and tts.available())
@@ -186,6 +144,7 @@ def run_film(job, ctl):
     seed = p.get("seed")
     n = len(scenes)
     parts, notes = [], []
+    style = p.get("style")
     if cloned:   # toutes les voix d'un coup, avant les images (un seul chargement du modèle de voix)
         ctl.progress("Voix clonée : enregistrement de la narration…", 1)
         try:
@@ -193,22 +152,22 @@ def run_film(job, ctl):
         except voice_clone.VoiceCloneError as e:
             notes.append(str(e))
             use_voice = False
-    for i, sc in enumerate(scenes):
-        base = 100 * i / n
-        ctl.progress(f"Plan {i + 1}/{n} : image", base)
-        w, h = W.size_for(aspect, W.long_side(still=True), 16)
-        wf, out = W.image(sc["prompt"], w, h, seed=(int(seed) + i if seed not in (None, "", -1) else None))
-        img = client.run(wf, out, _tick(ctl, f"Plan {i + 1}/{n} : image", i, n), ctl.cancelled)[0][1]
-        (work / f"s{i}.png").write_bytes(img)
-        if config.vram_gb() and config.vram_gb() < 16:
-            client.free()
-        if tier == "images":
-            ctl.progress(f"Plan {i + 1}/{n} : animation de l'image", base + 50 / n)
-            animate(work / f"s{i}.png", aspect, seconds, i, work / f"s{i}.mp4")
+    w, h = sizes.size_for(aspect, long_side(still=True), 8)
+    for i, sc in enumerate(scenes):   # 1) toutes les images (ou tous les clips) d'une seule passe : un seul chargement de modèle
+        if ctl.cancelled():
+            raise Cancelled()
+        sd = int(seed) + i if seed not in (None, "", -1) else None
+        text, _ = styles.apply_style(sc["prompt"], style)
+        if ia:
+            data = client.video(text, aspect, seconds, sd, progress=_prog(ctl, f"Plan {i + 1}/{n} : clip", i, n), cancelled=ctl.cancelled)
+            (work / f"s{i}.mp4").write_bytes(data)
         else:
-            up = client.upload_image(img, f"{job['id']}_s{i}.png")
-            clip = make_clip(sc["prompt"], aspect, seconds, seed, up, tier, ctl, f"Plan {i + 1}/{n} : vidéo", i, n)
-            (work / f"s{i}.mp4").write_bytes(clip)
+            data = client.image(text, w, h, seed=sd, progress=_prog(ctl, f"Plan {i + 1}/{n} : image", i, n), cancelled=ctl.cancelled)
+            (work / f"s{i}.png").write_bytes(data)
+    for i, sc in enumerate(scenes):   # 2) animation, voix
+        if not ia:
+            ctl.progress(f"Plan {i + 1}/{n} : animation", 70 + 20 * i / n)
+            animate(work / f"s{i}.png", aspect, seconds, i, work / f"s{i}.mp4")
         audio = None
         if use_voice and sc.get("narration"):
             try:
@@ -220,11 +179,16 @@ def run_film(job, ctl):
                 use_voice = False
         parts.append({"video": work / f"s{i}.mp4", "audio": audio, "text": sc.get("narration") or None})
     ctl.progress("Montage final…", 95)
-    long_side = 1280
-    W_, H_ = W.size_for(aspect, long_side, 2)
+    W_, H_ = sizes.size_for(aspect, 1280, 2)
     name = slug(p.get("title") or "film", "mp4")
-    r = montage.assemble(parts, config.MEDIA_DIR / name, size=(W_, H_), fps=24, subtitles=bool(p.get("subtitles", True)),
-                         music=p.get("music") and str(media_path(p["music"])) or None)
+    music_file = None
+    if p.get("music") and str(p["music"]).startswith("mood:"):   # musique de fond générée par RYME AI
+        music_file = work / "musique.wav"
+        music_file.write_bytes(music.generate_music(90.0, str(p["music"])[5:]))
+    elif p.get("music"):
+        music_file = media_path(p["music"])
+    montage.assemble(parts, config.MEDIA_DIR / name, size=(W_, H_), fps=24, subtitles=bool(p.get("subtitles", True)),
+                     music=str(music_file) if music_file else None, xfade=p.get("transition", "fade"))
     ctl.add_file(name, "video")
     if notes:
         ctl.progress("Terminé (sans voix : " + notes[0] + ")")
@@ -232,4 +196,3 @@ def run_film(job, ctl):
 
 RUNNERS = {"image": run_image, "edit": run_edit, "upscale": run_upscale, "video": run_video, "film": run_film}
 MANAGER = JobManager(RUNNERS)
-MANAGER.on_cancel_running = client.interrupt

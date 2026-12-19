@@ -4,10 +4,12 @@ import re
 import time
 from pathlib import Path
 from .. import config, tts, voice_clone
-from . import models as M, pipeline as P, storyboard, enhance, workflows as W, diagnostic
+from . import models as M, pipeline as P, storyboard, enhance, diagnostic, sizes, styles, presets, montage
 
 IMG_MAGIC = ((b"\x89PNG", ".png"), (b"\xff\xd8\xff", ".jpg"), (b"RIFF", ".webp"))
-ASPECTS = tuple(W.ASPECTS)
+ASPECTS = tuple(sizes.ASPECTS)
+MOODS = ('ambient', 'uplifting', 'epic', 'calme')
+MOTIONS = ('auto', 'ia', 'images')
 
 
 def _txt(v, n=1500):
@@ -32,16 +34,20 @@ def clean_params(kind: str, p: dict) -> dict:
     """Ne garde que les réglages connus, bornés."""
     p = p or {}
     aspect = p.get("aspect") if p.get("aspect") in ASPECTS else "16:9"
-    out = {"prompt": _txt(p.get("prompt")), "enhance": bool(p.get("enhance", True)), "seed": _seed(p.get("seed"))}
+    out = {"prompt": _txt(p.get("prompt")), "enhance": bool(p.get("enhance", True)), "seed": _seed(p.get("seed")),
+           "style": p.get("style") if p.get("style") in styles.STYLES_BY_ID else None}
+    if _txt(p.get("negative"), 300):
+        out["negative"] = _txt(p.get("negative"), 300)
     if kind == "image":
         out.update(aspect=p.get("aspect") if p.get("aspect") in ASPECTS else "1:1", count=int(_num(p.get("count"), 1, 4, 1)),
                    quality=p.get("quality") if p.get("quality") in ("rapide", "standard", "haute") else "standard")
     elif kind in ("edit", "upscale"):
+        out.update(strength=_num(p.get("strength"), 0.2, 0.95, 0.6), factor=2)
         out["image"] = _txt(p.get("image"), 200)
         P.media_path(out["image"])   # lève ValueError si le fichier n'existe pas / hors dossier
     elif kind == "video":
-        out.update(aspect=aspect, seconds=_num(p.get("seconds"), 2, 10, 5), image_first=bool(p.get("image_first", False)),
-                   tier=p.get("tier") if p.get("tier") in ("auto", "standard", "pro", "images") else "auto")
+        out.update(aspect=aspect, seconds=_num(p.get("seconds"), 2, 10, 5), motion=p.get("motion") if p.get("motion") in MOTIONS else "auto",
+                   kb=p.get("kb") if p.get("kb") in montage.KB_MODES else None)
         out["image"] = _txt(p.get("image"), 200)
         if out["image"]:
             P.media_path(out["image"])
@@ -52,10 +58,15 @@ def clean_params(kind: str, p: dict) -> dict:
                 scenes.append({"prompt": _txt(s["prompt"], 900), "narration": _txt(s.get("narration"), 300)})
         out.update(scenes=scenes, title=_txt(p.get("title"), 80) or "film", aspect=aspect, seconds=_num(p.get("seconds"), 2, 8, 5),
                    voice=(p.get("voice") if p.get("voice") in ("femme", "homme", "aucune") or str(p.get("voice")) in ["clone:" + v for v in voice_clone.list_voices()] else "femme"),
-                   subtitles=bool(p.get("subtitles", True)), tier=p.get("tier") if p.get("tier") in ("auto", "standard", "pro", "images") else "auto")
+                   subtitles=bool(p.get("subtitles", True)), motion=p.get("motion") if p.get("motion") in MOTIONS else "auto",
+                   transition=p.get("transition") if p.get("transition") in montage.XFADES else "fade")
         out["prompt"] = out["title"]
-        if p.get("music"):
-            out["music"] = _txt(p["music"], 200)
+        mu = str(p.get("music") or "")
+        if mu.startswith("mood:"):
+            if mu[5:] in MOODS:
+                out["music"] = mu
+        elif mu:
+            out["music"] = _txt(mu, 200)
             P.media_path(out["music"])
         if not scenes:
             raise ValueError("Ajoutez au moins un plan.")
@@ -72,7 +83,7 @@ def submit(kind, params, title=""):
 
 def status() -> dict:
     s = M.status()
-    s.update(comfy=P.client.alive(), voice=tts.available(), voices=voice_clone.list_voices() if voice_clone.available() else [], ffmpeg=bool(config.ffmpeg_path()),
+    s.update(voice=tts.available(), voices=voice_clone.list_voices() if voice_clone.available() else [], ffmpeg=bool(config.ffmpeg_path()),
              jobs_active=sum(1 for j in P.MANAGER.jobs.values() if j["status"] in ("en_attente", "en_cours")))
     return s
 
@@ -131,16 +142,23 @@ def enhance_text(kind, text):
 
 
 def can_run(kind: str) -> bool:
-    """Vrai si ComfyUI répond et que les modèles de ce type de création sont installés."""
+    """Vrai si le moteur est installé et que le modèle de ce type de création est téléchargé."""
     if config.LITE:
         return False
     ready = M.status()["ready"]
     return bool(ready["image"] if kind == "image" else ready["video"]) and P.client.alive()
 
 
+def catalog() -> dict:
+    """Styles, préréglages, transitions, ambiances, formats : tout ce que l'interface propose."""
+    return {"styles": [{k: s.get(k) for k in ("id", "label", "emoji") if k in s} for s in styles.STYLES],
+            "presets": presets.PRESETS, "transitions": list(montage.XFADES), "moods": list(MOODS), "aspects": list(ASPECTS),
+            "kb": list(montage.KB_MODES)}
+
+
 def diagnostic_report():
-    return diagnostic.report(P.client)
+    return diagnostic.report()
 
 
-def test_comfy():
-    return diagnostic.smoke(P.client)
+def test_engine():
+    return diagnostic.smoke()

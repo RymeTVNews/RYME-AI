@@ -202,7 +202,7 @@ def generate_image(s, prompt):
 def generate_video(s, prompt, seconds=5):
     from .media import service
     try:
-        j = service.submit("video", {"prompt": prompt, "seconds": seconds, "enhance": True, "image_first": True}, prompt)
+        j = service.submit("video", {"prompt": prompt, "seconds": seconds, "enhance": True, "motion": "auto"}, prompt)
     except ValueError as e:
         return f"Impossible : {e}"
     return f"Création vidéo lancée (tâche {j['id']}). Elle prendra plusieurs minutes ; elle apparaîtra dans l'Atelier (bibliothèque)."
