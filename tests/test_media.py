@@ -48,6 +48,7 @@ class FakeEngine:
 
 P.client = FakeEngine()
 HAVE = {"libs": True, "cached": set()}
+REAL_CACHED = E.cached
 E.has_libs = lambda: HAVE["libs"]
 E.cached = lambda repo: repo in HAVE["cached"]
 
@@ -176,6 +177,15 @@ def test_voice_clone():
                                                                "voice": "clone:narrateur", "subtitles": True, "seconds": 3})), 120)
     assert j["status"] == "termine", j
     assert montage.duration(config.MEDIA_DIR / j["files"][0]["name"]) >= 2.0
+
+
+def test_real_cache_check():
+    """Le vrai contrôle du cache des modèles (non truqué) fonctionne : régression config.MODEL_DIR manquant."""
+    assert config.MODEL_DIR and REAL_CACHED("stabilityai/sdxl-turbo") is False
+    snap = config.MODEL_DIR / "hub" / "models--stabilityai--sdxl-turbo" / "snapshots" / "abc"
+    snap.mkdir(parents=True)
+    assert REAL_CACHED("stabilityai/sdxl-turbo") is True
+    assert S.diagnostic_report()["checks"] and S.test_engine()["ok"] in (True, False)
 
 
 def test_diagnostic_text():

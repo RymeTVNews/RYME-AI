@@ -157,8 +157,14 @@ def catalog() -> dict:
 
 
 def diagnostic_report():
-    return diagnostic.report()
+    try:
+        return diagnostic.report()
+    except Exception as e:   # le diagnostic ne doit jamais planter : il affiche l'erreur
+        return {"ok": False, "checks": [{"name": "Diagnostic", "ok": False, "detail": f"{type(e).__name__} : {e}"}]}
 
 
 def test_engine():
-    return diagnostic.smoke()
+    try:
+        return diagnostic.smoke()
+    except Exception as e:
+        return {"ok": False, "message": f"{type(e).__name__} : {e}", "seconds": 0}

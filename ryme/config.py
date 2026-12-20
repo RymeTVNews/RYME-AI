@@ -76,6 +76,7 @@ def system_prompt(root: Path) -> str:
 
 # ---- Atelier image / vidéo (édition GPU) ----
 _ROOT = Path(__file__).resolve().parent.parent
+MODEL_DIR = Path(os.getenv("RYME_MODEL_DIR", _ROOT / "models"))   # modèles d'images et de vidéos (cache Hugging Face : models/hub)
 MEDIA_DIR = WORKSPACE / "media"
 MEDIA_DIR.mkdir(parents=True, exist_ok=True)
 JOB_TIMEOUT = int(os.getenv("RYME_JOB_TIMEOUT", "3600"))   # secondes max par tâche (une vidéo Pro peut durer longtemps)
