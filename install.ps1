@@ -87,9 +87,9 @@ if ($Cpu) {
     }
 }
 $freeGb = [math]::Round((Get-Free), 0)
-Write-Host ("Espace libre : " + $freeGb + " Go (RYME AI utilise environ 25 Go : programmes, modeles texte et image/video)")
+Write-Host ("Espace libre : " + $freeGb + " Go (RYME AI utilise environ 60 Go : programmes, modeles texte, images et videos)")
 if ($Verifier) { & .\.venv\Scripts\python.exe -m ryme.media.diag_cli; exit 0 }
-if ($freeGb -lt 25) { Fail "Espace disque insuffisant : il faut environ 25 Go libres." }
+if ($freeGb -lt 55) { Fail "Espace disque insuffisant : il faut environ 60 Go libres (utilisez -SansVideo pour en economiser une trentaine)." }
 
 # 2. Programmes de base
 if (-not (Get-Command winget -ErrorAction SilentlyContinue)) { Fail "winget est introuvable. Ouvrez le Microsoft Store, mettez a jour 'Programme d'installation d'application', puis relancez." }
@@ -144,8 +144,8 @@ $cflag = Join-Path $PSScriptRoot "cpu.flag"
 if ($Cpu) { Set-Content $cflag "cpu" -Encoding ASCII } elseif (Test-Path $cflag) { Remove-Item $cflag }
 
 # 5. Modeles d'images et de videos (telecharges depuis Hugging Face, reprise automatique)
-Say "Telechargement des modeles d'images et de videos (environ 8 Go, reprise automatique)"
-$pf = @("-m", "ryme.media.prefetch"); if ($SansVideo -or $Cpu) { $pf += "--sans-video" }
+Say "Telechargement des modeles d'images (SDXL), de videos (Wan 2.1) et d'agrandissement (Real-ESRGAN) : environ 40 Go (Wan 2.1 est lourd), reprise automatique"
+$pf = @("-m", "ryme.media.prefetch"); if ($SansVideo -or $Cpu) { $pf += "--sans-video" }; if ($Cpu) { $pf += "--leger" }
 & .\.venv\Scripts\python.exe @pf
 $failed = ($LASTEXITCODE -ne 0)
 New-Item -ItemType Directory -Force (Join-Path $PSScriptRoot "logs") | Out-Null

@@ -153,6 +153,26 @@ def assemble(scenes, out, size=(1280, 720), fps=24, transition=0.5, subtitles=Tr
     return {"path": str(out), "duration": round(total, 2), "subtitles": used_subs, "encoder": enc}
 
 
+GRADE_FILTER = "eq=contrast=1.06:saturation=1.12:gamma=0.98,unsharp=5:5:0.7:5:5:0.0,noise=alls=2:allf=t"   # finition « cinéma » : contraste, couleurs, netteté, léger grain
+
+
+def finish(path, grade=True):
+    """Finition d'une vidéo terminée (étalonnage + netteté, qualité d'encodage élevée). Le fichier est remplacé ; en cas d'échec il reste tel quel."""
+    path = Path(path)
+    if not grade:
+        return False
+    tmp = path.with_name("_fin_" + path.name)
+    for name, enc in _encoders():
+        enc = [("14" if e == "18" else e) for e in enc]   # CRF plus bas = meilleure qualité
+        r = subprocess.run([_ff(), "-y", "-hide_banner", "-loglevel", "error", "-i", str(path), "-vf", GRADE_FILTER, *enc, "-pix_fmt", "yuv420p",
+                            "-c:a", "copy", "-movflags", "+faststart", str(tmp)], capture_output=True, text=True, timeout=1800)
+        if r.returncode == 0 and tmp.is_file() and tmp.stat().st_size > 0:
+            tmp.replace(path)
+            return True
+    tmp.unlink(missing_ok=True)
+    return False
+
+
 KB_MODES = ("in", "pan_right", "out", "pan_left")
 
 

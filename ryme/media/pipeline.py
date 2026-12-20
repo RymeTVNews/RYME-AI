@@ -72,6 +72,9 @@ def run_image(job, ctl):
             raise Cancelled()
         data = client.image(text, w, h, seed=(p.get("seed") + i) if p.get("seed") is not None else None, negative=p.get("negative") or NEG_IMAGE,
                             progress=_prog(ctl, f"Image {i + 1}/{n}", i, n), cancelled=ctl.cancelled, quality=p.get("quality", "standard"))
+        if p.get("hd"):
+            ctl.progress(f"Image {i + 1}/{n} : amélioration de la netteté (IA)…", 100 * (i + 0.9) / n)
+            data = client.upscale(data, 2)
         _save(ctl, data, slug(p["prompt"], "png"), "image")
 
 
@@ -82,6 +85,9 @@ def run_edit(job, ctl):
     enhance.release_gpu()
     src = media_path(p.get("image", "")).read_bytes()
     data = client.edit(text, src, p.get("seed"), strength=float(p.get("strength", 0.6)), progress=_prog(ctl, "Retouche"), cancelled=ctl.cancelled)
+    if p.get("hd"):
+        ctl.progress("Amélioration de la netteté (IA)…", 90)
+        data = client.upscale(data, 2)
     _save(ctl, data, slug("retouche-" + p.get("prompt", ""), "png"), "image")
 
 
@@ -100,16 +106,20 @@ def animate(png: Path, aspect, seconds, i, out: Path, mode=None):
 def run_video(job, ctl):
     p = job["params"]
     mode = p.get("motion", "auto")
-    ia = (mode == "ia" or (mode == "auto" and M.video_mode() == "ia")) and not p.get("image")
-    seconds = max(2, min(3 if ia else 10, float(p.get("seconds", 3 if ia else 5))))
+    ia = (mode == "ia" or (mode == "auto" and M.video_mode() in ("wan", "ia"))) and not p.get("image")
+    cap = 5 if M.video_mode() == "wan" else 3
+    seconds = max(2, min(cap if ia else 10, float(p.get("seconds", cap if ia else 5))))
     text = _prompt(p, "video", ctl)
     job["params"]["final_prompt"] = text
     enhance.release_gpu()
     name = slug(p["prompt"], "mp4")
-    if ia:   # vraie animation par IA (AnimateDiff)
+    if ia:   # vraie animation par IA (Wan 2.1, ou AnimateDiff)
         _need("video")
         data = client.video(text, p.get("aspect", "16:9"), seconds, p.get("seed"), progress=_prog(ctl, "Vidéo"), cancelled=ctl.cancelled)
         _save(ctl, data, name, "video")
+        if p.get("grade"):
+            ctl.progress("Finition cinéma…", 97)
+            montage.finish(config.MEDIA_DIR / name)
         return
     # image animée (zoom / panoramique) : à partir de votre image, ou d'une image créée d'après la description
     if p.get("image"):
@@ -122,6 +132,9 @@ def run_video(job, ctl):
         src.write_bytes(data)
     ctl.progress("Animation de l'image…", 90)
     animate(src, p.get("aspect", "16:9"), seconds, 0, config.MEDIA_DIR / name, p.get("kb") if p.get("kb") in montage.KB_MODES else None)
+    if p.get("grade"):
+        ctl.progress("Finition cinéma…", 97)
+        montage.finish(config.MEDIA_DIR / name)
     ctl.add_file(name, "video")
 
 
@@ -135,7 +148,7 @@ def run_film(job, ctl):
     _need("video" if ia else "image")
     enhance.release_gpu()
     aspect = p.get("aspect", "16:9")
-    seconds = 3.0 if ia else max(2, min(8, float(p.get("seconds", 5))))
+    seconds = (4.0 if M.video_mode() == "wan" else 3.0) if ia else max(2, min(8, float(p.get("seconds", 5))))
     voice = p.get("voice", "femme")
     cloned = voice.startswith("clone:")
     use_voice = cloned or (voice in ("femme", "homme") and tts.available())
@@ -189,10 +202,29 @@ def run_film(job, ctl):
         music_file = media_path(p["music"])
     montage.assemble(parts, config.MEDIA_DIR / name, size=(W_, H_), fps=24, subtitles=bool(p.get("subtitles", True)),
                      music=str(music_file) if music_file else None, xfade=p.get("transition", "fade"))
+    if p.get("grade"):
+        ctl.progress("Finition cinéma…", 99)
+        montage.finish(config.MEDIA_DIR / name)
     ctl.add_file(name, "video")
     if notes:
         ctl.progress("Terminé (sans voix : " + notes[0] + ")")
 
 
-RUNNERS = {"image": run_image, "edit": run_edit, "upscale": run_upscale, "video": run_video, "film": run_film}
+def run_video_enhance(job, ctl):
+    """Améliore une vidéo de la bibliothèque : Real-ESRGAN image par image (×2), 30 images/s, son conservé."""
+    p = job["params"]
+    src = media_path(p.get("video", ""))
+    if src.suffix.lower() != ".mp4":
+        raise EngineError("Choisissez une vidéo (.mp4).")
+    enhance.release_gpu()
+    data = client.video_upscale(src, progress=_prog(ctl, "Amélioration de la vidéo"), cancelled=ctl.cancelled)
+    name = slug("hd-" + src.stem, "mp4")
+    (config.MEDIA_DIR / name).write_bytes(data)
+    if p.get("grade"):
+        ctl.progress("Finition cinéma…", 98)
+        montage.finish(config.MEDIA_DIR / name)
+    ctl.add_file(name, "video")
+
+
+RUNNERS = {"image": run_image, "edit": run_edit, "upscale": run_upscale, "video": run_video, "film": run_film, "video_enhance": run_video_enhance}
 MANAGER = JobManager(RUNNERS)

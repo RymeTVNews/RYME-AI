@@ -22,9 +22,11 @@ def report(eng=None) -> dict:
             add("Carte graphique utilisée (CUDA)", False, "PyTorch est la version sans CUDA : lancez fix_cuda.bat (ou INSTALLER_REPARER.bat)")
         else:
             add("Carte graphique utilisée (CUDA)", False, "CUDA indisponible : pilote NVIDIA absent ou trop ancien (528 minimum). Relancez INSTALLER_REPARER.bat puis redémarrez le PC")
-    for label, key, repo in (("Modèle d'images", "image", E.IMAGE_MODEL), ("Modèle de vidéo (AnimateDiff)", "video", E.VIDEO_BASE)):
+    for label, key, repo in (("Modèle d'images", "image", E.IMAGE_HQ), ("Modèle de vidéo (Wan 2.1)", "video", E.VIDEO_WAN)):
         miss = M.missing(key)
         add(label, not miss, "" if not miss else "pas encore téléchargé : " + ", ".join(miss) + " → INSTALLER_REPARER.bat")
+    add("Qualité maximale des images (SDXL 1.0)", E.cached(E.IMAGE_HQ), "" if E.cached(E.IMAGE_HQ) else "absent : seules les images rapides (Turbo) sont possibles → INSTALLER_REPARER.bat")
+    add("Agrandissement par IA (Real-ESRGAN)", E.esrgan_ready(), "" if E.esrgan_ready() else "absent : agrandissement simple utilisé → INSTALLER_REPARER.bat")
     add("FFmpeg (montage vidéo)", bool(config.ffmpeg_path()), "" if config.ffmpeg_path() else "introuvable : relancez INSTALLER_RYME_AI.bat")
     return {"ok": all(c["ok"] for c in checks), "checks": checks}
 

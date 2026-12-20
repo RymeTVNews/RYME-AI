@@ -34,7 +34,7 @@ def clean_params(kind: str, p: dict) -> dict:
     """Ne garde que les réglages connus, bornés."""
     p = p or {}
     aspect = p.get("aspect") if p.get("aspect") in ASPECTS else "16:9"
-    out = {"prompt": _txt(p.get("prompt")), "enhance": bool(p.get("enhance", True)), "seed": _seed(p.get("seed")),
+    out = {"prompt": _txt(p.get("prompt")), "hd": bool(p.get("hd", False)), "grade": bool(p.get("grade", False)), "enhance": bool(p.get("enhance", True)), "seed": _seed(p.get("seed")),
            "style": p.get("style") if p.get("style") in styles.STYLES_BY_ID else None}
     if _txt(p.get("negative"), 300):
         out["negative"] = _txt(p.get("negative"), 300)
@@ -45,6 +45,10 @@ def clean_params(kind: str, p: dict) -> dict:
         out.update(strength=_num(p.get("strength"), 0.2, 0.95, 0.6), factor=2)
         out["image"] = _txt(p.get("image"), 200)
         P.media_path(out["image"])   # lève ValueError si le fichier n'existe pas / hors dossier
+    elif kind == "video_enhance":
+        out["video"] = _txt(p.get("video"), 200)
+        P.media_path(out["video"])
+        out["prompt"] = "Vidéo améliorée"
     elif kind == "video":
         out.update(aspect=aspect, seconds=_num(p.get("seconds"), 2, 10, 5), motion=p.get("motion") if p.get("motion") in MOTIONS else "auto",
                    kb=p.get("kb") if p.get("kb") in montage.KB_MODES else None)

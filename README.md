@@ -1,6 +1,6 @@
 # RYME AI — édition carte graphique
 
-> **Nouveau : ComfyUI est remplacé.** Le moteur d'images et de vidéos est maintenant intégré à RYME AI (PyTorch + diffusers : SDXL-Turbo pour les images, Stable Diffusion 1.5 + AnimateDiff pour les vidéos IA), et l'Atelier a une interface colorée avec 17 styles, des préréglages de films, 9 transitions et de la musique générée. Plus de fenêtre ComfyUI, plus de port 8188 : l'installation est plus légère (environ 15 Go). Les passages ci-dessous qui parlent de ComfyUI sont dépassés ; `INSTALLER_REPARER.bat`, `DIAGNOSTIC.bat` et le bouton « Tester le moteur » restent les outils de dépannage.
+> **Nouveau : ComfyUI est remplacé.** Le moteur d'images et de vidéos est maintenant intégré à RYME AI (PyTorch + diffusers : SDXL 1.0 et SDXL-Turbo pour les images, Wan 2.1 pour les vidéos IA, Real-ESRGAN pour l'agrandissement, finition cinéma ffmpeg), et l'Atelier a une interface colorée avec 17 styles, des préréglages de films, 9 transitions et de la musique générée. Plus de fenêtre ComfyUI, plus de port 8188 : l'installation est plus légère (environ 15 Go). Les passages ci-dessous qui parlent de ComfyUI sont dépassés ; `INSTALLER_REPARER.bat`, `DIAGNOSTIC.bat` et le bouton « Tester le moteur » restent les outils de dépannage.
 
 
 **RYME AI** est une IA 100 % locale pour Windows, conçue pour **créer et monter des images et des vidéos à partir de texte**, sur votre propre carte graphique NVIDIA. Rien n'est envoyé sur internet pour créer (seule la recherche web de l'assistant utilise le réseau).

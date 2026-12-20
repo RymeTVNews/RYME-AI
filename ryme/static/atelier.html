@@ -88,10 +88,10 @@ async function api(path,body){const r=await fetch(path,body===undefined?{}:{meth
  let d={};try{d=await r.json()}catch(e){}if(!r.ok)throw new Error(typeof d.detail==="string"?d.detail:"Erreur "+r.status);return d}
 const TABS=[["image","🎨 Image"],["video","🎬 Vidéo"],["film","🍿 Film"],["retouche","✨ Retouche"],["biblio","🖼️ Bibliothèque"]];
 let tab="image",ST={},CAT={styles:[],presets:[],transitions:[],moods:[],aspects:[],kb:[]},JOBS=[],LIB=[],filmScenes=[];
-const state={image:{prompt:"",aspect:"1:1",quality:"standard",count:1,enhance:true,style:"",negative:"",seed:""},
- video:{prompt:"",aspect:"16:9",seconds:3,enhance:true,motion:"auto",image:"",style:"",kb:"",seed:""},
- film:{idea:"",n:4,title:"film",aspect:"16:9",seconds:5,voice:"femme",subs:true,style:"",transition:"fade",mood:"",motion:"images",seed:""},
- retouche:{prompt:"",image:"",strength:0.6,style:""}};
+const state={image:{prompt:"",aspect:"1:1",quality:"standard",count:1,enhance:true,style:"",negative:"",seed:"",hd:false},
+ video:{prompt:"",aspect:"16:9",seconds:4,enhance:true,motion:"auto",image:"",style:"",kb:"",seed:"",grade:true},
+ film:{idea:"",n:4,title:"film",aspect:"16:9",seconds:5,voice:"femme",subs:true,style:"",transition:"fade",mood:"",motion:"images",seed:"",grade:true},
+ retouche:{prompt:"",image:"",strength:0.6,style:"",hd:true}};
 const ASP=[["1:1","⬜ Carré 1:1"],["16:9","🖥️ Paysage 16:9"],["9:16","📱 Portrait 9:16"],["4:3","4:3"],["3:4","3:4"],["21:9","🎞️ Cinéma 21:9"]];
 const TRN={fade:"Fondu",fadeblack:"Fondu noir",fadewhite:"Fondu blanc",dissolve:"Dissolution",wipeleft:"Balayage",slideleft:"Glissement",circleopen:"Cercle",radial:"Radial",pixelize:"Pixels"};
 const MOOD={"":"Sans musique",ambient:"🌌 Ambiance",uplifting:"🌞 Joyeuse",epic:"⚔️ Épique",calme:"🌿 Calme"};
@@ -111,25 +111,26 @@ function imgPicker(st,k,label){const box=h("div"),pv=h("div");
  box.append(h("label",null,label),inp,h("div",{class:"hint"},"ou choisissez une image dans la Bibliothèque (boutons « Retoucher » ou « Animer »)."),pv);draw();box.redraw=draw;return box}
 async function submit(kind,params,title){try{await api("/api/media/submit",{kind,params,title});toast("🚀 Création lancée — suivez-la à droite.");refreshJobs()}catch(e){toast(e.message,1)}}
 const seedF=st=>field("Graine (facultatif : même nombre = même image)",h("input",{type:"number",placeholder:"aléatoire",value:st.seed,oninput:e=>st.seed=e.target.value}));
+const chk=(st,k,t)=>h("label",{class:"chk"},h("input",{type:"checkbox",checked:st[k],onchange:e=>st[k]=e.target.checked}),t);
 const enh=st=>h("label",{class:"chk"},h("input",{type:"checkbox",checked:st.enhance,onchange:e=>st.enhance=e.target.checked}),"✍️ L'IA enrichit ma description (recommandé)");
 
 const VIEWS={
 image(){const s=state.image,t=ta(s,"prompt","Décrivez l'image : sujet, lieu, lumière… (en français)");t.value=s.prompt;
  return h("div",{class:"card"},h("h2",null,"🎨 Créer une image à partir d'un texte"),t,
   h("h3",null,"Format"),h("div",{class:"ratio"},chips(ASP,s.aspect,v=>s.aspect=v)),styleChips(s),
-  h("div",{class:"row"},field("Qualité",sel([["rapide","⚡ Rapide"],["standard","Standard"],["haute","💎 Haute (plus lent)"]],s.quality,v=>s.quality=v)),
+  h("div",{class:"row"},field("Qualité",sel([["rapide","⚡ Rapide (Turbo, ~3 s)"],["standard","🎯 Standard (SDXL, ~15 s)"],["haute","💎 Haute (SDXL 40 étapes, ~25 s)"]],s.quality,v=>s.quality=v)),
    field("Nombre d'images",sel([1,2,3,4].map(n=>[n,n]),s.count,v=>s.count=+v))),
-  enh(s),
+  enh(s),chk(s,"hd","🔍 Netteté maximale : agrandissement par IA ×2 (Real-ESRGAN)"),
   h("details",null,h("summary",null,"Options avancées"),field("À éviter dans l'image (anglais conseillé)",setVal(h("input",{type:"text",oninput:e=>s.negative=e.target.value}),s.negative)),seedF(s)),
   h("p",null,h("button",{class:"btn ban",onclick:()=>submit("image",{prompt:s.prompt,aspect:s.aspect,quality:s.quality,count:s.count,enhance:s.enhance,style:s.style,negative:s.negative,seed:s.seed})},"🎨 Créer l'image")))},
 video(){const s=state.video,t=ta(s,"prompt","Décrivez la scène et le mouvement : « un renard court dans la neige »");t.value=s.prompt;const pk=imgPicker(s,"image","Image de départ (facultatif : pour animer votre image)");
  return h("div",{class:"card"},h("h2",null,"🎬 Créer une vidéo"),t,
   h("h3",null,"Format"),chips(ASP.slice(0,3),s.aspect,v=>s.aspect=v),styleChips(s),
-  h("h3",null,"Type d'animation"),chips([["auto","✨ Automatique"],["ia","🤖 Animation par IA (3 s)"],["images","🖼️ Image animée (zoom)"]],s.motion,v=>s.motion=v),
+  h("h3",null,"Type d'animation"),chips([["auto","✨ Automatique"],["ia","🤖 Animation par IA (Wan 2.1, jusqu'à 5 s)"],["images","🖼️ Image animée (zoom)"]],s.motion,v=>s.motion=v),
   h("div",{class:"row"},field("Durée (secondes)",h("input",{type:"number",min:2,max:10,value:s.seconds,onchange:e=>s.seconds=+e.target.value})),field("Mouvement de caméra (image animée)",sel(Object.entries(KB),s.kb,v=>s.kb=v))),
-  pk,enh(s),h("details",null,h("summary",null,"Options avancées"),seedF(s)),
-  h("div",{class:"hint"},"L'animation par IA dure environ 3 secondes (qualité Stable Diffusion + AnimateDiff). Pour plus long, utilisez « Image animée » ou le Film."),
-  h("p",null,h("button",{class:"btn ban",onclick:()=>submit("video",{prompt:s.prompt,aspect:s.aspect,seconds:s.seconds,enhance:s.enhance,motion:s.motion,image:s.image,style:s.style,kb:s.kb,seed:s.seed})},"🎬 Créer la vidéo")))},
+  pk,enh(s),chk(s,"grade","🎞️ Finition cinéma (couleurs, netteté, léger grain)"),h("details",null,h("summary",null,"Options avancées"),seedF(s)),
+  h("div",{class:"hint"},"Animation par IA : Wan 2.1 (480p, 5 secondes maximum, environ 5 à 10 minutes par clip). Pour plus long, utilisez « Image animée » ou le Film."),
+  h("p",null,h("button",{class:"btn ban",onclick:()=>submit("video",{prompt:s.prompt,aspect:s.aspect,seconds:s.seconds,enhance:s.enhance,motion:s.motion,image:s.image,style:s.style,kb:s.kb,seed:s.seed,grade:s.grade})},"🎬 Créer la vidéo")))},
 film(){const s=state.film,box=h("div",{class:"card"},h("h2",null,"🍿 Créer un film complet (plans + voix + musique + sous-titres)"));
  const idea=ta(s,"idea","Racontez votre film en quelques phrases (en français)");idea.value=s.idea;
  const list=h("div");const draw=()=>{list.replaceChildren(...filmScenes.map((sc,i)=>h("div",{class:"scene"},h("b",null,"🎞️ Plan "+(i+1)),
@@ -144,23 +145,24 @@ film(){const s=state.film,box=h("div",{class:"card"},h("h2",null,"🍿 Créer un
   h("h3",null,"Format"),chips(ASP.slice(0,3),s.aspect,v=>s.aspect=v),styleChips(s),
   h("h3",null,"Transition entre les plans"),chips(CAT.transitions.map(t=>[t,TRN[t]||t]),s.transition,v=>s.transition=v),
   h("h3",null,"Musique de fond"),chips(Object.entries(MOOD),s.mood,v=>s.mood=v),
-  h("h3",null,"Animation des plans"),chips([["images","🖼️ Images animées (rapide)"],["ia","🤖 Clips IA (lent, 3 s)"]],s.motion,v=>s.motion=v),
+  h("h3",null,"Animation des plans"),chips([["images","🖼️ Images animées (rapide)"],["ia","🤖 Clips IA Wan 2.1 (lent, 4 s)"]],s.motion,v=>s.motion=v),
   field("Voix",sel([["femme","👩 Femme"],["homme","👨 Homme"],...(ST.voices||[]).map(v=>["clone:"+v,"🎙️ Voix clonée : "+v]),["aucune","🔇 Sans voix"]],s.voice,v=>s.voice=v)),
-  h("label",{class:"chk"},h("input",{type:"checkbox",checked:s.subs,onchange:e=>s.subs=e.target.checked}),"💬 Sous-titres incrustés"),
+  h("label",{class:"chk"},h("input",{type:"checkbox",checked:s.subs,onchange:e=>s.subs=e.target.checked}),"💬 Sous-titres incrustés"),chk(s,"grade","🎞️ Finition cinéma (couleurs, netteté, léger grain)"),
   h("details",null,h("summary",null,"Options avancées"),seedF(s)),
   h("p",null,h("button",{class:"btn sec",onclick:e=>plan(e.target)},"📝 Écrire le scénario"),h("button",{class:"btn sec",style:"margin-left:8px",onclick:()=>{filmScenes.push({prompt:"",narration:""});draw()}},"+ Ajouter un plan")),list,
-  h("p",null,h("button",{class:"btn ban",onclick:()=>submit("film",{title:s.title,scenes:filmScenes,aspect:s.aspect,seconds:s.seconds,voice:s.voice,subtitles:s.subs,style:s.style,transition:s.transition,music:s.mood?"mood:"+s.mood:"",motion:s.motion,seed:s.seed},s.title)},"🍿 Créer le film")),
+  h("p",null,h("button",{class:"btn ban",onclick:()=>submit("film",{title:s.title,scenes:filmScenes,aspect:s.aspect,seconds:s.seconds,voice:s.voice,subtitles:s.subs,style:s.style,transition:s.transition,music:s.mood?"mood:"+s.mood:"",motion:s.motion,seed:s.seed,grade:s.grade},s.title)},"🍿 Créer le film")),
   h("div",{class:"hint"},"Chaque plan = une image (ou un clip IA) ; le montage (transitions, voix, musique, sous-titres) est fait automatiquement."));return box},
 retouche(){const s=state.retouche,t=ta(s,"prompt","Que faut-il changer ? « mets un ciel de coucher de soleil », « enlève le chapeau »…");t.value=s.prompt;const pk=imgPicker(s,"image","Image à retoucher");
- return h("div",{class:"card"},h("h2",null,"✨ Retoucher ou agrandir une image"),pk,t,styleChips(s),
+ return h("div",{class:"card"},h("h2",null,"✨ Retoucher ou agrandir une image"),pk,t,styleChips(s),chk(s,"hd","🔍 Netteté maximale (agrandissement IA ×2)"),
   field("Force du changement : "+Math.round(s.strength*100)+" % (faible = proche de l'original)",h("input",{type:"range",min:20,max:95,value:s.strength*100,oninput:e=>{s.strength=e.target.value/100;e.target.previousSibling.textContent="Force du changement : "+e.target.value+" % (faible = proche de l'original)"}})),
-  h("p",null,h("button",{class:"btn ban",onclick:()=>submit("edit",{prompt:s.prompt,image:s.image,enhance:true,strength:s.strength,style:s.style})},"✨ Retoucher"),
+  h("p",null,h("button",{class:"btn ban",onclick:()=>submit("edit",{prompt:s.prompt,image:s.image,enhance:true,strength:s.strength,style:s.style,hd:s.hd})},"✨ Retoucher"),
    h("button",{class:"btn sec",style:"margin-left:8px",onclick:()=>submit("upscale",{image:s.image})},"🔍 Agrandir x2 (plus net)")))},
 biblio(){const g=h("div",{class:"grid"}),c=h("div",{class:"card"},h("h2",null,"🖼️ Bibliothèque"),g);
  if(!LIB.length)g.replaceWith(h("p",{class:"hint"},"Rien pour l'instant : vos créations apparaîtront ici."));
  for(const it of LIB){const m=it.kind==="video"?h("video",{src:it.url,muted:true,preload:"metadata"}):h("img",{src:it.url,loading:"lazy"});
   g.append(h("div",{class:"tile"},h("div",{class:"m",onclick:()=>openLb(it)},m),h("div",{class:"a"},
-   it.kind==="image"?[h("button",{class:"btn sec sm",onclick:()=>use(it,"retouche")},"Retoucher"),h("button",{class:"btn sec sm",onclick:()=>use(it,"video")},"Animer")]:null,
+   it.kind==="image"?[h("button",{class:"btn sec sm",onclick:()=>use(it,"retouche")},"Retoucher"),h("button",{class:"btn sec sm",onclick:()=>use(it,"video")},"Animer")]:
+    h("button",{class:"btn sec sm",onclick:()=>submit("video_enhance",{video:it.name,grade:true},"Amélioration : "+it.name)},"✨ Améliorer (HD)"),
    h("a",{class:"btn sec sm",href:it.url,download:it.name},"Télécharger"),h("button",{class:"btn sec sm",onclick:()=>del(it)},"Supprimer"))))}
  return c}};
 function use(it,where){state[where].image=it.name;show(where)}
@@ -191,12 +193,15 @@ async function runDiag(){const o=$("#diagout");o.textContent="Vérification…";
   else if(r.log_tail)o.append(h("pre",{style:"white-space:pre-wrap;font-size:12px;max-height:160px;overflow:auto"},r.log_tail))
  }catch(e){o.textContent="Diagnostic impossible : "+e.message}}
 async function refreshStatus(){try{ST=await api("/api/media/status")}catch(e){return}
- $("#gpu").textContent=ST.cuda?`🟢 ${ST.gpu||"Carte graphique"} · ${ST.vram_gb} Go · vidéo : ${ST.video_mode==="ia"?"IA (AnimateDiff)":"images animées"}`:"🟡 Mode processeur (sans carte graphique) · plus lent";
+ $("#gpu").textContent=ST.cuda?`🟢 ${ST.gpu||"Carte graphique"} · ${ST.vram_gb} Go · vidéo : ${ST.video_mode==="wan"?"IA Wan 2.1":ST.video_mode==="ia"?"IA AnimateDiff":"images animées"}`:"🟡 Mode processeur (sans carte graphique) · plus lent";
  const b=$("#banner");b.replaceChildren();const add=(m,bad)=>b.append(h("div",{class:bad?"bad":""},m));
  if(!ST.libs)add("Le moteur de création (PyTorch) n'est pas installé. Double-cliquez sur INSTALLER_REPARER.bat.",1);
  else if(!ST.cuda)add("Carte graphique NVIDIA non utilisée par PyTorch : lancez INSTALLER_REPARER.bat (pilote + CUDA), puis redémarrez le PC. En attendant, tout fonctionne par le processeur, très lentement.");
  const R=ST.ready||{};if(ST.libs&&!R.image)add("Modèle d'images pas encore téléchargé ("+(ST.missing_image||[]).join(", ")+"). Relancez INSTALLER_REPARER.bat : le téléchargement reprend tout seul.");
- else if(ST.libs&&ST.video_mode==="images")add("Animation par IA non installée : les vidéos et les plans des films sont des images animées (zoom, panoramique). INSTALLER_REPARER.bat télécharge AnimateDiff.");
+ else if(ST.libs&&ST.video_mode==="images")add("Animation par IA non installée : les vidéos et les plans des films sont des images animées (zoom, panoramique). INSTALLER_REPARER.bat télécharge Wan 2.1.");
+ else if(ST.libs&&ST.video_mode==="ia")add("Ancien moteur vidéo (AnimateDiff) : INSTALLER_REPARER.bat télécharge Wan 2.1, de bien meilleure qualité.");
+ if(ST.libs&&R.image&&!ST.hq_images)add("Qualité maximale des images (SDXL 1.0) non téléchargée : seules les images rapides sont disponibles. INSTALLER_REPARER.bat la télécharge.");
+ if(ST.libs&&!ST.esrgan)add("Agrandissement par IA (Real-ESRGAN) non installé : un agrandissement simple est utilisé. INSTALLER_REPARER.bat l'installe.");
  if(!ST.ffmpeg)add("ffmpeg est introuvable : le montage de films ne fonctionnera pas (INSTALLER_RYME_AI.bat l'installe).");
  }
 async function loadCat(){try{CAT=await api("/api/media/catalog");show(tab)}catch(e){}}

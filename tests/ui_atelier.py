@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 TMP = Path(tempfile.mkdtemp())
-os.environ.update(RYME_WORKSPACE=str(TMP / "ws"), RYME_ENCODER="cpu")
+os.environ.update(RYME_WORKSPACE=str(TMP / "ws"), RYME_MODEL_DIR=str(TMP / "models"), RYME_ENCODER="cpu")
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(Path(__file__).parent)]
 import fake_servers as FS  # noqa: E402
@@ -45,6 +45,7 @@ P.client = FakeEngine()
 E.has_libs = lambda: True
 E.cached = lambda repo: True
 E.cuda_ok = lambda: True
+E.esrgan_ready = lambda: True
 HTML = (ROOT / "ryme" / "static" / "atelier.html").read_bytes()
 
 
